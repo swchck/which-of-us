@@ -4,12 +4,14 @@ import Emoji from '../../common/Emoji.vue';
 import { computed, ref, watch } from 'vue';
 import { HAT_MODE_INFO } from '../../../../shared/catalog';
 import { GUESS_MAX } from '../../../../shared/protocol';
-import { answer, playerById, send, view } from '../store';
+import { answer, playerById, send, state, view } from '../store';
 import { event } from '../haptics';
 
 const phase = computed(() => (view.value?.phase.kind === 'hat' ? view.value.phase : null));
 const personal = computed(() => (view.value?.personal.kind === 'hat' ? view.value.personal : null));
 const explainer = computed(() => playerById(phase.value?.explainer));
+// the role comes from the phase: the word runs out when the hat empties, and the explainer stays one
+const explaining = computed(() => phase.value?.explainer === state.you);
 const mode = computed(() => (phase.value ? HAT_MODE_INFO[phase.value.mode] : null));
 
 const text = ref('');
@@ -37,7 +39,7 @@ function submit(): void {
 watch(
   () => phase.value?.got.length,
   (n, was) => {
-    if (n !== undefined && was !== undefined && n > was) event(personal.value?.word !== undefined ? 'hit' : 'tick');
+    if (n !== undefined && was !== undefined && n > was) event(explaining.value ? 'hit' : 'tick');
   },
 );
 </script>
@@ -52,7 +54,8 @@ watch(
       </div>
     </div>
 
-    <template v-if="personal.word !== undefined">
+    <p v-if="explaining && personal.word === undefined" class="who">Шляпа пуста — все слова разгаданы!</p>
+    <template v-else-if="explaining">
       <div class="task sticker">
         <div class="label">Объясните слово</div>
         <div :key="personal.word" class="word display pop-in">{{ personal.word }}</div>

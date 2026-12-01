@@ -3,6 +3,7 @@ import type { ClientMsg, InkOp, Personal, PlayerView } from '../../../shared/pro
 import { LiveInk } from '../common/ink';
 import { GameSocket } from '../common/socket';
 import { tap } from './haptics';
+import { keepInk } from './personal';
 
 const params = new URLSearchParams(location.search);
 const SESSION_KEY = 'kto-iz-nas:session';
@@ -68,13 +69,7 @@ socket.on((msg) => {
       save({ code: msg.code, token: msg.token });
       break;
     case 'me': {
-      const prev = view.value?.personal;
-      const next = msg.view.personal;
-      // the server sends own strokes once per phase; keep that copy for screens mounted later
-      if ('strokes' in next && next.strokes === undefined && prev && 'strokes' in prev && view.value?.phaseId === msg.view.phaseId) {
-        next.strokes = prev.strokes;
-        if (next.kind === 'draw' && prev.kind === 'draw' && next.guide === undefined) next.guide = prev.guide;
-      }
+      keepInk(view.value?.personal, msg.view.personal, view.value?.phaseId === msg.view.phaseId);
       view.value = msg.view;
       break;
     }

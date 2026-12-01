@@ -46,6 +46,14 @@ function initGame(canvas: HTMLCanvasElement): void {
   gameOver.value = false;
   moving = { x: 0, w: bw, dir: 1, speed: (INIT_SPEED * cw) / 1000 };
   lastTime = 0;
+  // back after a reload: the server already counts this tower, so show it and don't deal a fresh one,
+  // or a player who fell could reload and play again
+  const kept = view.value?.personal.kind === 'stack' ? view.value.personal.layers : 0;
+  if (kept > 0) {
+    for (let i = 1; i <= kept; i++) stack.push({ x: stack[0]!.x, w: bw, color: colorAt(i) });
+    layers.value = kept;
+    gameOver.value = true;
+  }
 }
 
 function render(canvas: HTMLCanvasElement): void {
@@ -150,6 +158,7 @@ onMounted(() => {
   canvas.width = canvas.clientWidth || 320;
   canvas.height = canvas.clientHeight || 500;
   initGame(canvas);
+  render(canvas);
   rafId = requestAnimationFrame(loop);
 });
 

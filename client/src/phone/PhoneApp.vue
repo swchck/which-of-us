@@ -209,6 +209,12 @@ watch(left, (now, was) => {
         <RushScreen v-else-if="view.spectator && kind === 'rushVote' && view.personal.kind === 'rushVote'" :key="view.phaseId" />
         <SpectatorScreen v-else-if="view.spectator" />
         <LobbyScreen v-else-if="kind === 'lobby'" />
+        <Waiting
+          v-else-if="view.personal.kind === 'bench'"
+          title="Эта игра уже идёт"
+          note="Она началась, пока вас не было. Смотрите на экран — со следующей вы снова в деле"
+          icon="👀"
+        />
         <VoteScreen v-else-if="kind === 'vote'" :key="view.phaseId" />
         <PredictScreen v-else-if="kind === 'predict'" :key="view.phaseId" />
         <DrawScreen v-else-if="kind === 'draw' && view.personal.kind === 'draw'" />

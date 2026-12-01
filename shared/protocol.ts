@@ -1106,6 +1106,8 @@ export type PhaseKind = Phase['kind'];
 /** Phone-only details for the current phase. */
 export type Personal =
   | { kind: 'none' }
+  /** The running mini-game dealt its roles before this player connected, so they sit it out. */
+  | { kind: 'bench' }
   | {
       kind: 'vote';
       answer?: string;
@@ -1199,7 +1201,13 @@ export type Personal =
       chats: ChatThread[];
       left: number;
     }
-  | { kind: 'masqGuess'; mask: number; answer?: (string | null)[] }
+  | {
+      kind: 'masqGuess';
+      mask: number;
+      /** Everyone else who wore a mask: the only names a guess may use. */
+      suspects: string[];
+      answer?: (string | null)[];
+    }
   | { kind: 'radio'; incoming: string; original: boolean; done: boolean }
   | { kind: 'rush'; text: string; done: boolean }
   | { kind: 'rushVote'; answer?: string }

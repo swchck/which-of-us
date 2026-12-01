@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue';
+import { computed, ref, watch } from 'vue';
 import Avatar from '../../common/Avatar.vue';
 import Emoji from '../../common/Emoji.vue';
 import { MASKS, PLAYER_COLORS } from '../../../../shared/protocol';
@@ -28,7 +28,18 @@ const guess = ref<(string | null)[]>([]);
 const masks = computed(() => (phase.value ? Array.from({ length: phase.value.masks }, (_, i) => i).filter((i) => i !== personal.value?.mask) : []));
 const step = computed(() => guess.value.length);
 const asking = computed(() => masks.value[step.value]);
-const people = computed(() => (view.value?.players ?? []).filter((p) => p.id !== state.you && p.connected));
+// only people who wore a mask: naming anyone else makes the server throw the whole guess out
+const people = computed(() => {
+  const suspects = personal.value?.kind === 'masqGuess' ? personal.value.suspects : [];
+  return (view.value?.players ?? []).filter((p) => suspects.includes(p.id));
+});
+// a guess the server turned down comes back without an answer; start over instead of a blank screen
+watch(
+  () => personal.value?.kind === 'masqGuess' && personal.value.answer !== undefined,
+  (accepted, was) => {
+    if (was && !accepted) guess.value = [];
+  },
+);
 
 function choose(id: string | null): void {
   guess.value = [...guess.value, id];

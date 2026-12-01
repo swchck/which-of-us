@@ -71,6 +71,12 @@ function submitLines(): void {
       icon="📖"
     />
     <Waiting
+      v-else-if="personal?.watching && phase.forehead"
+      title="Слово у вас на лбу"
+      note="Остальные пишут подсказки — не подглядывайте в экран, скоро угадывать"
+      icon="🤔"
+    />
+    <Waiting
       v-else-if="personal?.watching"
       :title="`Сочиняет ${author?.name ?? ''}`"
       note="Две правды и одна ложь — скоро будем искать враньё"

@@ -106,6 +106,12 @@ import { spectra, type Spectrum } from '../content/spectrum.js';
 import { nearestSample, orderAccuracy, wavePoints } from './wave.js';
 import { momentOf, pickMoments } from './moments.js';
 
+// mini-games that deal roles, numbers or lanes once at the start; anyone connecting later has no seat
+// in them and sits the game out instead of getting a screen the server rejects every input from
+const FIXED_CAST = new Set<Segment>([
+  'order', 'market', 'masq', 'radio', 'band', 'date', 'spy', 'clover', 'junk', 'emoji',
+  'quiz', 'freeze', 'tap', 'stack', 'ninja', 'tug', 'clue',
+]);
 const MAX_STROKES = 500;
 const MAX_POINTS = 1200;
 
@@ -563,6 +569,8 @@ export class Game {
   private clueAnswer = '';
   private listSamples: string[] = [];
   private explained = new Set<GameId>();
+  /** Who was connected when a fixed-cast mini-game dealt its roles; null outside those games. */
+  private dealt: Set<string> | null = null;
   private tapShown = 0;
 
   private timers = new Set<PhaseTimer>();
@@ -966,6 +974,15 @@ export class Game {
       this.explained.add(segment);
       await this.rules(segment);
     }
+    this.dealt = FIXED_CAST.has(segment) ? new Set(this.active().map((p) => p.id)) : null;
+    try {
+      await this.runSegment(segment);
+    } finally {
+      this.dealt = null;
+    }
+  }
+
+  private runSegment(segment: Segment): Promise<void> {
     switch (segment) {
       case 'vote':
         return this.vote(false);
@@ -5123,7 +5140,8 @@ export class Game {
         if (now < phase.startsAt - 300) return false;
         const elapsed = Math.max(0, Math.min(now, phase.deadline) - phase.startsAt) / 1000;
         const cap = Math.floor(elapsed * 2) + 3;
-        phase.scores[playerId] = Math.min(value, cap);
+        // a phone that reloaded starts its count from zero, and that must not wipe the tower it had
+        phase.scores[playerId] = Math.max(phase.scores[playerId] ?? 0, Math.min(value, cap));
         return true;
       }
       case 'taleVote': {
@@ -5639,6 +5657,7 @@ export class Game {
   }
 
   personal(playerId: string): Personal {
+    if (this.dealt && !this.dealt.has(playerId)) return { kind: 'bench' };
     const phase = this.phase;
     switch (phase.kind) {
       case 'vote': {
@@ -5896,7 +5915,8 @@ export class Game {
         const mask = this.masq?.owners.indexOf(playerId) ?? -1;
         if (mask < 0) return { kind: 'none' };
         const answer = this.answers.get(playerId);
-        return { kind: 'masqGuess', mask, answer: Array.isArray(answer) ? (answer as (string | null)[]) : undefined };
+        const suspects = this.masq!.owners.filter((id) => id !== playerId);
+        return { kind: 'masqGuess', mask, suspects, answer: Array.isArray(answer) ? (answer as (string | null)[]) : undefined };
       }
       case 'radio': {
         const chain = this.radioChain(playerId);

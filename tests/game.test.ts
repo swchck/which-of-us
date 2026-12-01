@@ -376,6 +376,50 @@ describe('full game with bots', () => {
     room.dispose();
   });
 
+  it('keeps the tallest stack a phone reported, so a reload cannot wipe it', async () => {
+    const room = makeRoom(69, 1);
+    room.settings.games = ['stack'];
+    room.settings.minis = 1;
+    room.settings.spotlight = false;
+    expect(room.join(fakePhone(), 'Аня', 0)).toBeNull();
+    for (let i = 0; i < 3; i++) room.addBot();
+    room.start();
+    await until(() => room.phase.kind === 'stack', 30_000);
+    const phase = room.phase;
+    if (phase.kind !== 'stack') throw new Error('expected stack');
+    await until(() => Date.now() >= phase.startsAt);
+    const human = room.players().find((p) => !p.bot)!;
+    const phaseId = room.view().phaseId;
+    room.handlePlayer(human, { t: 'answer', phaseId, value: 3 });
+    room.handlePlayer(human, { t: 'answer', phaseId, value: 0 });
+    expect(phase.scores[human.id]).toBe(3);
+    const view = room.playerView(human.id, room.view());
+    expect(view.personal).toEqual({ kind: 'stack', layers: 3 });
+    room.dispose();
+  });
+
+  it('benches a phone that was offline when a fixed-cast mini-game dealt its seats', async () => {
+    const room = makeRoom(68, 1);
+    room.settings.games = ['quiz'];
+    room.settings.minis = 1;
+    room.settings.spotlight = false;
+    const phone = fakePhone();
+    expect(room.join(phone, 'Аня', 0)).toBeNull();
+    for (let i = 0; i < 4; i++) room.addBot();
+    room.start();
+    room.disconnect(phone);
+    await until(() => room.phase.kind === 'quiz', 30_000);
+    expect(room.join(fakePhone(), 'Аня', 0)).toBeNull();
+    const anya = room.players().find((p) => p.name === 'Аня')!;
+    expect(anya.connected).toBe(true);
+    expect(room.playerView(anya.id, room.view()).personal.kind).toBe('bench');
+    const bot = room.players().find((p) => p.bot)!;
+    expect(room.playerView(bot.id, room.view()).personal.kind).not.toBe('bench');
+    await playToEnd(room, 60_000);
+    expect(room.playerView(anya.id, room.view()).personal.kind).not.toBe('bench');
+    room.dispose();
+  });
+
   it('plays «В каком году?»: the timeline stays sorted and the right slot scores', async () => {
     const room = makeRoom(71, 1);
     room.settings.games = ['years'];
