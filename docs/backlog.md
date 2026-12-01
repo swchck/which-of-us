@@ -77,6 +77,15 @@ evening keeps people moving between the talking and drawing games.
   Piper, nothing for Chatterbox), plus a scan of all sentences for known homographs to review by
   ear. Every marked sentence is a new cache key, so it means re-rendering just those sentences,
   as a separate pass later.
+- **Phones on the same Wi-Fi cannot reach the TV; only internet mode works.** Seen 2026-12-01 on
+  the author's Mac: another phone fails to open the room over the LAN address, and gets in only once
+  the Cloudflare relay is on. Unknown cause; suspects to check, roughly in order: the macOS
+  application firewall blocking incoming connections to the app (or to `node` in a dev run), the
+  router's client isolation (guest networks, many mesh and office Wi-Fi setups), the TV advertising
+  the wrong interface address (VPN, Docker, a second adapter), and the phone refusing the self-signed
+  HTTPS certificate. Matters because ordinary players will not know any of this and will simply fail
+  to start a game. Wanted: a self-check on the TV (can a phone reach me, and if not, why), plain-language
+  fix hints per cause, and an automatic offer of internet mode when the LAN path is blocked.
 
 ## Phone features
 
@@ -110,3 +119,89 @@ a spotlight round per player, the company's own questions. Worth taking next:
 - **Two-player co-op.** With two people the score is shared and every question is about the partner.
 - **Places:** «Квест-комната» (law and order without a prison), «Арт-студия» (creativity),
   «Семейный альбом» (family photos through the years).
+
+## Visual production: 3D on the TV
+
+Decided 2026-12-01. The scenes are SVG and CSS drawn in code, and that is the ceiling: a model
+cannot draw well by listing coordinates, and WebKit SVG filters already cost us frame rate. Games
+that look produced on the same web stack get there with real 3D (three.js), assets made outside
+the code (asset banks, Blender, generators) and a loop of render → screenshot → fix.
+
+The TV goes 3D screen by screen; phones stay 2D controllers.
+
+- Done, as a prototype: the round intro in 3D at `/?proto=intro3d` (`client/src/host/stage3d`).
+  A toon-shaded jungle with ink outlines, a camera flight with letterbox bars into the hero on a
+  lit pedestal, a crane-up exit, a 3D Бублик with arms and legs, «меньше движения» support.
+  three.js loads as its own lazy chunk; the host bundle did not grow.
+- Next: wire `Intro3D` into the real intro screen behind a setting, with the 2D intro as fallback
+  when WebGL fails or the machine is slow.
+- The whole TV goes 3D, the main menu included (decided 2026-12-01): the lobby's theatre curtains
+  and falling confetti become a real 3D stage with camera fly-ins, transitions between menu screens
+  and fly-outs into the game. The bar is a well-directed game made by a large team: every move
+  staged on purpose, no glitches, no jumps between 2D and 3D looks.
+- In progress 2026-12-01: a 3D intro set for every place, one file each in
+  `client/src/host/stage3d/locations/<id>.ts` (contract in `stage3d/location.ts`), built by five
+  parallel sessions and previewed at `/?proto=intro3d&place=<id>`.
+- Camera transitions between screens: every screen change as a camera move inside one persistent
+  scene (question → reveal → scores), not a cut.
+- One 3D diorama per location, built from a shared kit so ~90 places do not mean ~90 scenes.
+- Бублик as a real character: modelled and rigged (Blender, or a CC0 rigged base), with clips for
+  idle, wave, cheer, sad and talk, and a mouth synced to the narrator. The code-built one is a
+  placeholder; primitives hit their ceiling fast.
+  Decided 2026-12-01: Бублик stays the host. The name runs through ~400 lines of code and the
+  prerendered narration, so a new character would mean a rewrite and weeks of re-rendering. He gets
+  a humanoid skeleton so the Quaternius animation library fits, a face atlas for expressions, and a
+  hat per location. A fluffy monster was prototyped too (shell fur, `monster3d.ts`): it looked good
+  but costs 1.5–2× (fur on a skinned mesh, heavy overdraw), so it is at most a sidekick later.
+- Player avatars in 3D: one rigged base recoloured per player, the drawn face as a texture.
+- Asset sources, CC0 first since the repo is public and GPL: Quaternius (Stylized Nature MegaKit,
+  rigged characters, Universal Animation Library), KayKit, Kenney. Poly Pizza and Sketchfab only
+  per model with a CC0 or CC-BY licence, and CC-BY goes into a credits file.
+- Not for bundled assets: Mixamo (its terms forbid shipping the raw files, and the repo is public);
+  Tripo3D on the free plan (its pages contradict each other on commercial use and ownership);
+  Meshy free works only with a credit line (CC-BY).
+- Sound: Rapier physics for the arena games is an option once those move to 3D; sound effects and
+  music from generators only under terms that allow redistribution.
+- Active games in 3D, in the spirit of Frantics: top-down and third-person arenas where players
+  fight it out with real physics and things that break. «Сумо на льдине» is the first candidate
+  (the floe cracks and splits), then «Квач», «Захват», «Перетягивание каната», «Фруктовый ниндзя».
+- Sabotage between answers, in the spirit of «Знание — сила»: a player who earns it can freeze a
+  rival's buttons, smear slime they have to wipe off the phone, scramble their options, shrink
+  their time. Open: which of our question games can carry it without punishing the slow and
+  shy, and whether it is a modifier for one round or a currency earned across the party.
+- Performance: warm shaders up behind the fade so the first move never stutters; the prototype
+  makes ~800 draw calls, so static scenery gets merged or instanced before it ships on TVs.
+
+## Phone display bugs
+
+Found by an audit on 2026-12-01; each one confirmed by reading the code path end to end.
+
+1. **Monster drawing loses the guide.** After the first `me` message the server sends
+   `strokes: undefined, guide: undefined`; JSON drops those keys, the phone's `'strokes' in next`
+   never matches, so any later change in the phase (someone presses Done, a reconnect) wipes the
+   guide strip and shifts the strokes (`server/room.ts`, `client/src/phone/store.ts`).
+2. **Offline at the start of a mini-game means a blank phone for all of it.** Casts are built once
+   from connected players and never refilled. Order, Market, Masq, Radio, Band and Date render an
+   empty screen; Spy, Clover, Write, Quiz and Freeze show wrong content; Tap, Stack, Ninja and Tug
+   look playable, but every input is rejected and each rejection rebroadcasts the room.
+3. **Wrong waiting text in Write.** The «Что у меня на лбу?» guesser and clue players without a word
+   see the «Две правды и одна ложь» waiting screen with an empty author name.
+4. **Stack forgets on reload.** The tower restarts from zero and a lower score overwrites the
+   server's higher one, so a player who lost can reload and play again.
+5. **Masq goes blank after a rejected guess,** with no way back.
+6. **Hat** briefly shows the explainer the guesser's form when the word queue runs out (plausible).
+
+Items 1–6 are fixed (2026-12-01, uncommitted at the time of writing).
+
+### Still open, reported in play
+
+Mini-games have more phone-side bugs than the audit found. Concrete cases with screenshots will be
+collected from real parties and triaged one by one; known so far:
+
+7. **Drawing vote shows bare pictures.** While drawing, the strokes show on the phone and on the TV,
+   but at the «кто нарисовал лучше» vote the phone shows only the empty photo or template without the
+   drawing on top, so nobody can tell whose picture is whose.
+8. **Shared-canvas drawing piles up in one spot.** When everyone draws a part of one scene («нарисуй
+   музыканта», «колонки», «сцену»…), every part lands on top of the others instead of in its own place
+   on the common field, so the result is unreadable. Each part needs its own region of the field:
+   placed side by side, or drawn on a zoomed-in pad that maps back to that region.

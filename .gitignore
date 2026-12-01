@@ -17,3 +17,5 @@ __pycache__/
 docs/design/
 relay/target/
 relay/.wrangler/
+# raw 3D asset packs as downloaded; only picked models get copied into client/public
+assets-src/
