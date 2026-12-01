@@ -122,6 +122,10 @@ a spotlight round per player, the company's own questions. Worth taking next:
 
 ## Visual production: 3D on the TV
 
+Superseded 2026-12-01 by the plan for a new game built on this one: cartoon 2.5D/3D, a base game
+plus downloadable place, question and mini-game packs, and optional mechanics such as sabotage.
+See `docs/next-game.md`. The notes below are the history that led there.
+
 Decided 2026-12-01. The scenes are SVG and CSS drawn in code, and that is the ceiling: a model
 cannot draw well by listing coordinates, and WebKit SVG filters already cost us frame rate. Games
 that look produced on the same web stack get there with real 3D (three.js), assets made outside
