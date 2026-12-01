@@ -112,10 +112,21 @@ function hz(midi: number): number {
 }
 
 const SAMPLES = import.meta.glob<string>('../assets/sfx/*.m4a', { eager: true, query: '?url', import: 'default' });
+const TRACKS = import.meta.glob<string>('../assets/music/*.m4a', { eager: true, query: '?url', import: 'default' });
+
+function trackUrl(theme: Theme): string | undefined {
+  return TRACKS[`../assets/music/${theme}.m4a`];
+}
+
+// recorded songs are mastered far louder than the synth; this brings them to the synth's level on the music bus
+const TRACK_LEVEL = 0.5;
 
 export type Sfx = 'pop' | 'tick' | 'whoosh' | 'ding' | 'drumroll' | 'fanfare' | 'buzz' | 'swoosh';
 
-/** Procedural soundtrack; sound effects play recorded samples and fall back to synthesis until those load. */
+/**
+ * Soundtrack and sound effects. A theme with a recorded song loops it whole; the rest, and any song
+ * that fails to load, get the procedural synth. Effects play samples and fall back to synthesis until those load.
+ */
 class AudioEngine {
   readonly speaking = ref(false);
   /** The host's own levels on top of the built-in mix; the narrator is not on the master bus, so it applies master itself. */
@@ -129,7 +140,11 @@ class AudioEngine {
   private sfxBus!: GainNode;
   private noise!: AudioBuffer;
   private samples = new Map<string, AudioBuffer>();
+  private theme: Theme = 'lobby';
   private song: Song = SONGS.lobby;
+  /** The recorded song playing now; null while one loads, or when the synth plays instead. */
+  private track: { source: AudioBufferSourceNode; gain: GainNode } | null = null;
+  private brokenTracks = new Set<Theme>();
   private step = 0;
   private nextTime = 0;
   private voice: SpeechSynthesisVoice | null = null;
@@ -177,6 +192,7 @@ class AudioEngine {
       this.nextTime = ctx.currentTime + 0.1;
       setInterval(() => this.schedule(), 50);
       this.loadSamples(ctx);
+      this.startTrack();
     }
     void this.ctx.resume();
     this.pickVoice();
@@ -188,9 +204,50 @@ class AudioEngine {
   }
 
   setTheme(theme: Theme): void {
-    if (this.song === SONGS[theme]) return;
+    if (this.theme === theme) return;
+    this.theme = theme;
     this.song = SONGS[theme];
     this.step = 0;
+    this.startTrack();
+  }
+
+  private hasTrack(theme: Theme): boolean {
+    return trackUrl(theme) !== undefined && !this.brokenTracks.has(theme);
+  }
+
+  /** Fades out the song that was playing and starts the current theme's one, if it has one. */
+  private startTrack(): void {
+    const ctx = this.ctx;
+    if (!ctx) return;
+    if (this.track) {
+      const { source, gain } = this.track;
+      gain.gain.setTargetAtTime(0, ctx.currentTime, 0.3);
+      source.stop(ctx.currentTime + 1.5);
+      this.track = null;
+    }
+    const theme = this.theme;
+    const url = trackUrl(theme);
+    if (!url || !this.hasTrack(theme)) return;
+    fetch(url)
+      .then((res) => res.arrayBuffer())
+      .then((data) => ctx.decodeAudioData(data))
+      .then((buffer) => {
+        // the theme moved on while this loaded, or a quicker load of the same song already plays
+        if (this.theme !== theme || this.track) return;
+        const source = ctx.createBufferSource();
+        source.buffer = buffer;
+        source.loop = true;
+        const gain = ctx.createGain();
+        gain.gain.setValueAtTime(0, ctx.currentTime);
+        gain.gain.setTargetAtTime(TRACK_LEVEL, ctx.currentTime, 0.3);
+        source.connect(gain).connect(this.musicBus);
+        source.start();
+        this.track = { source, gain };
+      })
+      .catch((err: unknown) => {
+        this.brokenTracks.add(theme);
+        this.log(`music «${theme}» failed, synth instead: ${err instanceof Error ? err.message : String(err)}`);
+      });
   }
 
   setMusic(on: boolean): void {
@@ -471,7 +528,7 @@ class AudioEngine {
     if (this.nextTime < ctx.currentTime) this.nextTime = ctx.currentTime + 0.05;
     while (this.nextTime < ctx.currentTime + 0.2) {
       const swing = this.step % 2 === 1 ? this.song.swing * sixteenth : 0;
-      if (this.musicOn && !this.paused) this.playStep(this.step, this.nextTime + swing, sixteenth);
+      if (this.musicOn && !this.paused && !this.hasTrack(this.theme)) this.playStep(this.step, this.nextTime + swing, sixteenth);
       this.nextTime += sixteenth;
       this.step = (this.step + 1) % (16 * this.song.roots.length);
     }
