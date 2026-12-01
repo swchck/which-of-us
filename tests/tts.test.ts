@@ -45,6 +45,21 @@ describe('tts bundle', () => {
     await expect(tts.file('vosk', 'speaker-3', 'Пока, Аня!')).rejects.toThrow('not installed');
   });
 
+  it('serves prebuilt lines from a checkout inside a dot folder', async () => {
+    const bundle = join(mkdtempSync(join(tmpdir(), 'kto-dot-')), '.repository', 'voices');
+    const file = join(bundle, bundledFile('vosk', 'speaker-3', 'Привет!'));
+    mkdirSync(dirname(file), { recursive: true });
+    writeFileSync(file, 'webm');
+    const app = await startApp({ port: 0, tts: Tts.open({ bundle })! });
+    try {
+      const res = await fetch(`http://127.0.0.1:${app.port}/tts/vosk/speaker-3?t=${encodeURIComponent('Привет!')}&cached=1`);
+      expect(res.status).toBe(200);
+      expect(await res.text()).toBe('webm');
+    } finally {
+      await app.close();
+    }
+  });
+
   it('serves a sentence out of a packed voice as its own file, Range requests included', async () => {
     const bundle = mkdtempSync(join(tmpdir(), 'kto-pack-'));
     const { data, index } = packFiles('vosk', 'speaker-3');

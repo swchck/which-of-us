@@ -341,7 +341,9 @@ export async function startApp(opts: AppOptions): Promise<RunningApp> {
     const send = (audio: TtsAudio) => {
       res.setHeader('Cache-Control', 'private, max-age=86400');
       // send serves start..end of a pack as a file of its own, Range requests from WebKit's player included
-      res.type(audio.type).sendFile(audio.file, { start: audio.start, end: audio.end });
+      // dotfiles: send 404s any dot segment on the full path, so a checkout under ~/.something lost every
+      // prebuilt line; the path is built here from a hash, never from the request
+      res.type(audio.type).sendFile(audio.file, { start: audio.start, end: audio.end, dotfiles: 'allow' });
     };
     // a line with a name asks first whether the whole sentence is ready; if not, it says the name and
     // the text around it from cache, while the whole sentence renders for next time
