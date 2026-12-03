@@ -133,6 +133,24 @@ describe('planGame', () => {
     for (const s of plan.flatMap((e) => e.segments)) expect(['vote', 'bonusVote']).toContain(s);
   });
 
+  it('plays every chosen game exactly once and no questions in the mini-games-only mode', () => {
+    for (const rounds of [1, 3, ROUNDS_MAX]) {
+      const plan = planGame(rounds, seededRng(rounds), { ...EVERYTHING, minisOnly: true, players: 8 });
+      expect(plan).toHaveLength(rounds);
+      const played = plan.flatMap((e) => e.segments);
+      expect([...played].sort()).toEqual([...GAMES].sort());
+      for (const e of plan) expect(e.kind).toBe('group');
+      const sizes = plan.map((e) => e.segments.length);
+      expect(Math.max(...sizes) - Math.min(...sizes)).toBeLessThanOrEqual(1);
+    }
+  });
+
+  it('keeps one round per game when the mini-games-only mode has fewer games than rounds', () => {
+    const plan = planGame(4, seededRng(1), { ...EVERYTHING, games: ['quiz', 'tap'], minisOnly: true });
+    expect(plan.map((e) => e.segments)).toHaveLength(2);
+    for (const e of plan) expect(e.segments).toHaveLength(1);
+  });
+
   it('never repeats a location back to back when there are enough of them', () => {
     for (let seed = 1; seed <= 30; seed++) {
       const plan = planGame(ROUNDS_MAX, seededRng(seed), { ...EVERYTHING, locations: ['party', 'camp'] });

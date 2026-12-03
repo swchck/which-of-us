@@ -33,7 +33,13 @@ function saveSession(s: HostSession | null): void {
 let session = loadSession();
 export const wantRoom = ref(session !== null);
 
-export const view = shallowRef<RoomView | null>(null);
+/** The room as the server last sent it. */
+const room = shallowRef<RoomView | null>(null);
+export const serverView = computed(() => room.value);
+/** A made-up room the TV shows instead while the host previews a place in full screen (see stageShow.ts). */
+export const staged = shallowRef<RoomView | null>(null);
+/** What the TV renders: the staged preview while one is open, the real room otherwise. */
+export const view = computed(() => staged.value ?? room.value);
 /** The last bug report this TV asked for: saving, saved to a folder, or failed. */
 export const report = shallowRef<{ state: 'saving' } | { state: 'saved'; dir: string; screenshot: boolean } | { state: 'failed' } | null>(null);
 
@@ -106,32 +112,32 @@ socket.on((msg) => {
       tellVoice();
       break;
     case 'room': {
-      const prev = view.value;
+      const prev = room.value;
       if (!prev || prev.phaseId !== msg.view.phaseId) for (const ink of live.values()) ink.reset();
-      view.value = msg.view;
+      room.value = msg.view;
       break;
     }
     case 'ink':
       liveInk(msg.player).apply(msg.op);
       break;
     case 'inkFull':
-      if (msg.phaseId === view.value?.phaseId) liveInk(msg.player).replace(msg.strokes);
+      if (msg.phaseId === room.value?.phaseId) liveInk(msg.player).replace(msg.strokes);
       break;
     case 'tap': {
-      const v = view.value;
-      if ((v?.phase.kind === 'tap' || v?.phase.kind === 'tug') && msg.phaseId === v.phaseId) view.value = { ...v, phase: { ...v.phase, counts: msg.counts } };
-      else if (v?.phase.kind === 'shaker' && msg.phaseId === v.phaseId) view.value = { ...v, phase: { ...v.phase, sizes: msg.counts } };
-      else if (v?.phase.kind === 'ninja' && msg.phaseId === v.phaseId) view.value = { ...v, phase: { ...v.phase, scores: msg.counts } };
+      const v = room.value;
+      if ((v?.phase.kind === 'tap' || v?.phase.kind === 'tug') && msg.phaseId === v.phaseId) room.value = { ...v, phase: { ...v.phase, counts: msg.counts } };
+      else if (v?.phase.kind === 'shaker' && msg.phaseId === v.phaseId) room.value = { ...v, phase: { ...v.phase, sizes: msg.counts } };
+      else if (v?.phase.kind === 'ninja' && msg.phaseId === v.phaseId) room.value = { ...v, phase: { ...v.phase, scores: msg.counts } };
       break;
     }
     case 'arena':
-      if (msg.phaseId === view.value?.phaseId) for (const fn of arenaListeners) fn(msg.snap);
+      if (msg.phaseId === room.value?.phaseId) for (const fn of arenaListeners) fn(msg.snap);
       break;
     case 'error':
       if (msg.code === 'no_room') {
         session = null;
         saveSession(null);
-        view.value = null;
+        room.value = null;
         socket.rehandshake();
       }
       break;

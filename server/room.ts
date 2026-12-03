@@ -123,6 +123,7 @@ export class Room implements GameHost {
     episodes: 4,
     questions: 5,
     minis: 1,
+    minisOnly: false,
     placement: 'mixed',
     spotlight: true,
     teams: false,
@@ -311,8 +312,8 @@ export class Room implements GameHost {
   }
 
   private estimate(): number[] {
-    const { games, locations, pace, questions, minis, spotlight } = this.settings;
-    const key = JSON.stringify([games, locations, pace, questions, minis, spotlight]);
+    const { games, locations, pace, questions, minis, minisOnly, spotlight } = this.settings;
+    const key = JSON.stringify([games, locations, pace, questions, minis, minisOnly, spotlight]);
     if (this.minutes?.key !== key) this.minutes = { key, value: estimateMinutes(this.settings) };
     return this.minutes.value;
   }
@@ -951,6 +952,7 @@ export class Room implements GameHost {
       this.settings.minis = count(s.minis, MINIS_MIN, MINIS_MAX) ?? this.settings.minis;
       if (PLACEMENTS.includes(s.placement as never)) this.settings.placement = s.placement!;
       if (typeof s.spotlight === 'boolean') this.settings.spotlight = s.spotlight;
+      if (typeof s.minisOnly === 'boolean') this.settings.minisOnly = s.minisOnly;
       if (typeof s.selfVote === 'boolean') this.settings.selfVote = s.selfVote;
       if (typeof s.missions === 'boolean') this.settings.missions = s.missions;
       if (typeof s.modifiers === 'boolean') this.settings.modifiers = s.modifiers;

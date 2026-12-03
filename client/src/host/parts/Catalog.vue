@@ -7,6 +7,8 @@ import { GAMES, LOCATIONS, type GameId, type LocationId } from '../../../../shar
 import { GAME_INFO, LOCATION_INFO } from '../../../../shared/catalog';
 import { PLACE_SCENES } from '../../../../shared/scenes';
 import { gameCount, placeCount } from '../history';
+import { openShow, resumeCatalog } from '../stageShow';
+import Icon from '../../common/Icon.vue';
 
 const props = defineProps<{ kind: 'games' | 'locations'; selected: readonly string[] }>();
 const emit = defineEmits<{ toggle: [id: string]; all: [on: boolean]; close: [] }>();
@@ -28,14 +30,17 @@ const shown = computed(() => {
   const q = query.value.trim().toLowerCase();
   return q ? items.value.filter((i) => i.title.toLowerCase().includes(q)) : items.value;
 });
-const focus = ref(items.value[0]!.id);
+// coming back from the full-screen preview lands on the place that was being looked at
+const resumed = props.kind === 'locations' ? resumeCatalog.value : null;
+resumeCatalog.value = null;
+const focus = ref<string>(resumed?.location ?? items.value[0]!.id);
 const item = computed(() => items.value.find((i) => i.id === focus.value)!);
 const game = computed(() => (props.kind === 'games' ? GAME_INFO[focus.value as GameId] : null));
 const place = computed(() => (props.kind === 'locations' ? LOCATION_INFO[focus.value as LocationId] : null));
 const on = computed(() => props.selected.includes(focus.value));
 const scenes = computed(() => Object.entries((props.kind === 'locations' && PLACE_SCENES[focus.value as LocationId]) || {}));
 /** The place's scene shown in the preview; undefined is the place itself. */
-const scene = ref<string>();
+const scene = ref<string | undefined>(resumed?.scene);
 watch(focus, () => (scene.value = undefined));
 
 function key(e: KeyboardEvent): void {
@@ -98,6 +103,7 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus({ preventScroll: true })
         <div v-if="place" class="scene">
           <Backdrop :theme="focus as LocationId" :scene="scene" />
           <NewBadge v-if="item.fresh" :size="34" class="hero-new" />
+          <button class="expand" @click="openShow(focus as LocationId, scene)"><Icon name="fullscreen" /> На весь экран</button>
         </div>
         <div v-else class="hero">
           <NewBadge v-if="item.fresh" :size="34" class="hero-new" />
@@ -321,6 +327,29 @@ const vFocus = { mounted: (el: HTMLElement) => el.focus({ preventScroll: true })
   gap: 18px;
   padding: 32px 40px;
   animation: pop-in 250ms both;
+}
+
+.expand {
+  position: absolute;
+  right: 14px;
+  bottom: 14px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 14px;
+  border: 3px solid var(--ink);
+  border-radius: 14px;
+  background: var(--paper);
+  color: var(--ink);
+  font: inherit;
+  font-size: 18px;
+  font-weight: 800;
+  box-shadow: 3px 4px 0 var(--ink);
+  cursor: pointer;
+}
+
+.expand:hover {
+  background: var(--yellow);
 }
 
 .scene {

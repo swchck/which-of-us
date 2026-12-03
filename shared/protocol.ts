@@ -1396,6 +1396,8 @@ export interface Settings {
   questions: number;
   /** Mini-games played between the questions of a round, MINIS_MIN..MINIS_MAX. */
   minis: number;
+  /** No questions at all: every chosen mini-game once, spread over the rounds; `questions` and `minis` are ignored. */
+  minisOnly: boolean;
   placement: Placement;
   /** Every second round puts one player in the spotlight and asks only about them. */
   spotlight: boolean;

@@ -9,6 +9,7 @@ import Avatar from '../../common/Avatar.vue';
 import Bublik from '../Bublik.vue';
 import SetupPanel from '../parts/SetupPanel.vue';
 import { players, send, view } from '../store';
+import { resumeCatalog } from '../stageShow';
 
 const qr = ref('');
 watch(
@@ -45,7 +46,7 @@ function rounds(by: number): void {
 const LINEUP_MAX = 9;
 const lineup = computed(() => view.value?.settings.games.slice(0, LINEUP_MAX) ?? []);
 const extra = computed(() => (view.value?.settings.games.length ?? 0) - LINEUP_MAX);
-const setup = ref(false);
+const setup = ref(resumeCatalog.value !== null);
 </script>
 
 <template>
@@ -124,12 +125,17 @@ const setup = ref(false);
               v-for="f in ROUND_FORMATS"
               :key="f.questions"
               class="len"
-              :class="{ on: view.settings.questions === f.questions && view.settings.minis === f.minis }"
-              @click="send({ t: 'host.settings', settings: { questions: f.questions, minis: f.minis } })"
+              :class="{ on: !view.settings.minisOnly && view.settings.questions === f.questions && view.settings.minis === f.minis }"
+              @click="send({ t: 'host.settings', settings: { questions: f.questions, minis: f.minis, minisOnly: false } })"
             >
               <b>{{ f.title }}</b>
               <small>{{ f.questions }} вопросов</small>
               <small>{{ f.minis }} {{ f.minis === 1 ? 'мини-игра' : 'мини-игры' }}</small>
+            </button>
+            <button class="len" :class="{ on: view.settings.minisOnly }" @click="send({ t: 'host.settings', settings: { minisOnly: true } })">
+              <b>Только игры</b>
+              <small>без вопросов</small>
+              <small>все по разу</small>
             </button>
           </div>
           <div class="rounds">
@@ -425,7 +431,7 @@ const setup = ref(false);
 
 .lengths {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(4, 1fr);
   gap: 10px;
 }
 

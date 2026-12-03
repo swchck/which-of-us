@@ -372,6 +372,28 @@ describe('e2e over websockets', () => {
     for (const c of [host2, back, ...phones]) c.ws.close();
   });
 
+  it('plays every chosen game once and asks no questions in the mini-games-only mode', async () => {
+    const host = new Client();
+    await host.open();
+    host.send({ t: 'host.create' });
+    await host.next('host.welcome');
+    const games = ['quiz', 'tap', 'even'] as const;
+    host.send({ t: 'host.settings', settings: { minisOnly: true, games: [...games], episodes: 2, missions: false, narrator: false } });
+    for (let i = 0; i < 3; i++) host.send({ t: 'host.addBot' });
+    await host.next('room', (m) => m.view.players.length === 3 && m.view.settings.minisOnly);
+    host.send({ t: 'host.start' });
+    await host.next('room', (m) => m.view.phase.kind === 'final', 60_000);
+
+    const phases = host.inbox.flatMap((m) => (m.t === 'room' ? [m.view.phase] : []));
+    const kinds = new Set(phases.map((p) => p.kind));
+    expect(kinds.has('vote')).toBe(false);
+    expect(kinds.has('voteReveal')).toBe(false);
+    const explained = new Set(phases.flatMap((p) => (p.kind === 'rules' ? [p.game] : [])));
+    expect([...explained].sort()).toEqual([...games].sort());
+    expect(phases.filter((p) => p.kind === 'intro').map((p) => p.kind === 'intro' && p.episode)).toEqual(expect.arrayContaining([0, 1]));
+    host.ws.close();
+  }, 70_000);
+
   it('survives oversized frames and garbage messages', async () => {
     const rogue = new Client();
     await rogue.open();

@@ -100,6 +100,7 @@ import VoteRevealView from './screens/VoteRevealView.vue';
 import VoteView from './screens/VoteView.vue';
 import WriteView from './screens/WriteView.vue';
 import { createRoom, report, send, sendReport, socket, tellVoice, view, wantRoom } from './store';
+import { closeShow, setShowState, show, showStates, stepShow } from './stageShow';
 import { vTip } from './tip';
 import { recordGame, recordPlace } from './history';
 import { GAMES } from '../../../shared/protocol';
@@ -133,7 +134,7 @@ function onResize(): void {
 
 const kind = computed(() => view.value?.phase.kind);
 watch(kind, (k, prev) => {
-  if (!k || k === prev) return;
+  if (!k || k === prev || show.value) return;
   if ((GAMES as readonly string[]).includes(k)) recordGame(k);
   else if (k === 'intro') {
     const phase = view.value?.phase;
@@ -203,6 +204,12 @@ function setting(key: 'music' | 'narrator'): void {
 
 function onKey(ev: KeyboardEvent): void {
   if (ev.target instanceof HTMLInputElement || ev.target instanceof HTMLSelectElement) return;
+  if (show.value) {
+    if (ev.code === 'Escape') closeShow();
+    else if (ev.code === 'ArrowRight' || ev.code === 'ArrowLeft') stepShow(ev.code === 'ArrowRight' ? 1 : -1);
+    else if (ev.code === 'KeyF') void toggleFullscreen();
+    return;
+  }
   if (ev.code === 'Space') {
     ev.preventDefault();
     togglePause();
@@ -261,7 +268,7 @@ watch(
   { immediate: true },
 );
 watch([() => view.value?.phaseId, () => view.value?.say], ([id, say]) => {
-  if (id === undefined) return;
+  if (id === undefined || show.value) return;
   // the server holds an early finish until the line is read out, so nobody gets cut off mid-question
   const voiced = !!say && view.value?.settings.narrator !== false;
   audio.speak(say, () => socket.send({ t: 'host.spoken', phaseId: id, voiced }));
@@ -277,7 +284,7 @@ const cheer = computed(() => CHEER.has(kind.value ?? ''));
 watch(
   () => view.value?.players.length ?? 0,
   (n, prev) => {
-    if (n > prev) audio.sfx('pop');
+    if (n > prev && !show.value) audio.sfx('pop');
   },
 );
 watch(
@@ -324,6 +331,7 @@ watch(
     <Backdrop :theme="theme" :scene="theme === view?.location ? view?.scene : undefined" :still="silent || lessMotion" />
     <div
       class="stage"
+      :class="{ bare: show?.state === 'bare' }"
       :style="{
         top: `calc(50% + ${(titleBar - CONTROLS_BAND) / 2}px)`,
         transform: `translate(-50%, -50%) scale(${scale})`,
@@ -486,8 +494,13 @@ watch(
 
     <div v-if="titleBar" class="titlebar" data-tauri-drag-region></div>
 
+    <div v-if="show" class="show-bar">
+      <button v-for="st in showStates" :key="st.id" :class="{ on: st.id === show.state }" @click="setShowState(st.id)">{{ st.title }}</button>
+      <button class="close" @click="closeShow"><Icon name="close" /> Закрыть</button>
+    </div>
+
     <div class="controls">
-      <template v-if="view && kind !== 'lobby'">
+      <template v-if="view && kind !== 'lobby' && !show">
         <button v-tip="view.paused ? 'Продолжить' : 'Пауза'" @click="togglePause"><Icon :name="view.paused ? 'play' : 'pause'" /></button>
         <button v-tip="'Пропустить этап'" @click="send({ t: 'host.skip' })"><Icon name="skip" /></button>
         <button v-if="kind !== 'final'" v-tip="menuArmed ? 'Нажмите ещё раз — игра закончится' : 'В меню'" class="menu" :class="{ armed: menuArmed }" @click="toMenu">
@@ -769,6 +782,60 @@ body {
   transition: opacity 400ms;
 }
 
+.stage.bare {
+  visibility: hidden;
+}
+
+.show-bar {
+  position: fixed;
+  left: 50%;
+  bottom: 16px;
+  z-index: 41;
+  display: flex;
+  gap: 8px;
+  padding: 8px;
+  border: 3px solid var(--ink);
+  border-radius: 18px;
+  background: rgba(255, 250, 240, 0.92);
+  box-shadow: 3px 4px 0 var(--ink);
+  transform: translateX(-50%);
+  transition: opacity 400ms;
+}
+
+.show-bar button {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 8px 14px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  color: var(--ink);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.show-bar button:hover {
+  background: #efe6ff;
+}
+
+.show-bar button.on {
+  background: var(--yellow);
+}
+
+.show-bar .close {
+  margin-left: 6px;
+  background: var(--ink);
+  color: #fff;
+}
+
+.show-bar .close:hover {
+  background: #3d2a66;
+}
+
+.nochrome .show-bar,
 .nochrome .controls {
   opacity: 0;
   pointer-events: none;

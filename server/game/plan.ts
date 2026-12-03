@@ -34,6 +34,8 @@ export interface PlanOptions {
   locations: readonly LocationId[];
   questions: number;
   minis: number;
+  /** Every game once and no questions; falls back to the usual mix when no game is chosen. */
+  minisOnly?: boolean;
   spotlight: boolean;
   /** Mixed when absent. */
   placement?: Placement;
@@ -191,6 +193,18 @@ export function planGame(episodes: number, rng: Rng, options: PlanOptions): Epis
     return chosen;
   };
 
+  if (options.minisOnly && games.length > 0) {
+    const order = shuffle(games, rng);
+    if (log) order.sort((a, b) => log.lastUsed('game', a) - log.lastUsed('game', b));
+    const rounds = Math.min(count, order.length);
+    const plan = locations.slice(0, rounds).map((location, index): Episode => {
+      const segments = order.slice(Math.round((index * order.length) / rounds), Math.round(((index + 1) * order.length) / rounds));
+      return { location, kind: 'group', segments, scenes: pickScenes(location, segments.length, rng, log) };
+    });
+    markUsed(plan, log);
+    return plan;
+  }
+
   const plan = locations.slice(0, count).map((location, index): Episode => {
     const kind: RoundKind = spotlight && index % 2 === 1 ? 'spotlight' : 'group';
     let segments: Segment[];
@@ -210,12 +224,16 @@ export function planGame(episodes: number, rng: Rng, options: PlanOptions): Epis
     if (index === count - 1) segments.push('bonusVote');
     return { location, kind, segments, scenes: pickScenes(location, segments.length, rng, log) };
   });
+  markUsed(plan, log);
+  return plan;
+}
+
+function markUsed(plan: Episode[], log?: Freshness): void {
   for (const e of plan) {
     log?.mark('place', e.location);
     for (const s of e.segments) log?.mark('game', s);
     for (const s of e.scenes) log?.mark('scene', `${e.location}/${s.scene}`);
   }
-  return plan;
 }
 
 /** Scenes the round moves through, spread evenly so each gets about as many segments as the place. */

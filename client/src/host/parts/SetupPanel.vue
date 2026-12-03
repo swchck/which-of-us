@@ -32,6 +32,7 @@ import Catalog from './Catalog.vue';
 import NewBadge from '../../common/NewBadge.vue';
 import { forget, library, remember } from '../questions';
 import { playerById, send, view } from '../store';
+import { resumeCatalog } from '../stageShow';
 import { vTip } from '../tip';
 
 defineEmits<{ close: [] }>();
@@ -95,7 +96,7 @@ function setAll<K extends ListKey>(key: K, ids: readonly Settings[K][number][]):
   settings({ [key]: next } as Partial<Settings>);
 }
 
-const catalog = ref<'games' | 'locations' | null>(null);
+const catalog = ref<'games' | 'locations' | null>(resumeCatalog.value ? 'locations' : null);
 const PICKERS = [
   {
     kind: 'games' as const,
@@ -144,7 +145,7 @@ const LIMITS: Record<NumKey, [number, number]> = {
 function format(f: (typeof ROUND_FORMATS)[number]): void {
   draft.questions = f.questions;
   draft.minis = f.minis;
-  settings({ questions: f.questions, minis: f.minis });
+  settings({ questions: f.questions, minis: f.minis, minisOnly: false });
 }
 
 function step(key: NumKey, by: number): void {
@@ -462,10 +463,13 @@ watch(
               v-for="f in ROUND_FORMATS"
               :key="f.questions"
               class="chip"
-              :class="{ on: draft.questions === f.questions && draft.minis === f.minis }"
+              :class="{ on: !view.settings.minisOnly && draft.questions === f.questions && draft.minis === f.minis }"
               @click="format(f)"
             >
               {{ f.title }} <small>{{ f.questions }} вопросов · {{ f.minis }} {{ f.minis === 1 ? 'мини-игра' : 'мини-игры' }}</small>
+            </button>
+            <button class="chip" :class="{ on: view.settings.minisOnly }" @click="settings({ minisOnly: true })">
+              Только мини-игры <small>без вопросов, каждая выбранная по разу</small>
             </button>
           </div>
         </section>
@@ -478,14 +482,14 @@ watch(
             </div>
             <small>≈ {{ view.minutes[draft.episodes - 1] }} мин</small>
           </div>
-          <div class="num">
+          <div class="num" :class="{ idle: view.settings.minisOnly }">
             <h3>Вопросов в раунде</h3>
             <div class="stepper">
               <button @click="step('questions', -1)">−</button><b>{{ draft.questions }}</b><button @click="step('questions', 1)">+</button>
             </div>
             <small>«Кто из нас?» или про героя раунда</small>
           </div>
-          <div class="num">
+          <div class="num" :class="{ idle: view.settings.minisOnly }">
             <h3>Мини-игр в раунде</h3>
             <div class="stepper">
               <button @click="step('minis', -1)">−</button><b>{{ draft.minis }}</b><button @click="step('minis', 1)">+</button>
@@ -1008,6 +1012,12 @@ h3 small {
   display: grid;
   grid-template-columns: repeat(3, 1fr);
   gap: 30px;
+}
+
+/* «only mini-games» ignores these counts, but they keep their values for when it is switched off */
+.num.idle {
+  opacity: 0.4;
+  pointer-events: none;
 }
 
 .num small {
