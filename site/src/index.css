@@ -11,7 +11,10 @@
   --dim: #cfc0ec;
   --display: 'Dela Gothic One', 'Arial Black', system-ui, sans-serif;
   --sans: 'Rubik Variable', 'Trebuchet MS', system-ui, sans-serif;
-  --pad: clamp(18px, 4.4vw, 72px);
+  /* the camera and the rounded corners of a phone held sideways: backgrounds go under them, words and buttons do not */
+  --safe: max(env(safe-area-inset-left, 0px), env(safe-area-inset-right, 0px));
+  --safe-b: env(safe-area-inset-bottom, 0px);
+  --pad: max(clamp(18px, 4.4vw, 72px), calc(var(--safe) + 10px));
   /* where the content column starts, for blocks that span the whole window */
   --edge: max(var(--pad), calc((100vw - 1400px) / 2 + var(--pad)));
   --gap: clamp(104px, 10vw, 160px);
@@ -116,7 +119,7 @@ h3 {
 .skip {
   position: fixed;
   z-index: 60;
-  left: 12px;
+  left: calc(var(--safe) + 12px);
   top: 12px;
   padding: 10px 16px;
   background: var(--gold);
@@ -268,7 +271,7 @@ h3 {
   display: flex;
   align-items: center;
   gap: 20px;
-  padding: 16px var(--edge);
+  padding: calc(16px + env(safe-area-inset-top, 0px)) var(--edge) 16px;
   pointer-events: none;
 }
 
@@ -1209,7 +1212,7 @@ h3 {
 }
 
 .full .verdict:not(:empty) {
-  padding: 24px 20px 22px;
+  padding: 24px 20px calc(22px + var(--safe-b));
   border-radius: 28px 28px 0 0;
   background: #1c0f3a;
   animation: rise 0.45s var(--out);
@@ -1524,14 +1527,15 @@ h3 {
 
 .shots-row p {
   width: 0;
-  min-width: 100%;
+  /* a screenshot can be wider than a phone, and the words have to fit in the window */
+  min-width: min(100%, 100vw - 2 * var(--pad));
   margin-top: 14px;
   font-size: 16px;
   color: var(--dim);
 }
 
 dialog {
-  max-width: min(94vw, 1600px);
+  max-width: min(94vw, 100vw - 2 * var(--safe) - 16px, 1600px);
   max-height: 94vh;
   padding: 0;
   border: 0;
@@ -1580,7 +1584,7 @@ dialog::backdrop {
 .finale-text {
   position: absolute;
   z-index: 1;
-  inset: clamp(64px, 9svh, 110px) 0 auto;
+  inset: clamp(88px, 11svh, 110px) 0 auto;
   padding-inline: var(--pad);
   text-align: center;
 }
@@ -1685,7 +1689,7 @@ pre {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 52px 40px;
-  padding-block: 84px 64px;
+  padding-block: 84px calc(64px + var(--safe-b));
 }
 
 .foot-logo {
@@ -1778,6 +1782,8 @@ pre {
 
 @media (max-width: 1080px) and (orientation: portrait) {
   .world-body {
+    /* what the bar, the shelf's margins and the longest description take, px */
+    --words: 343px;
     grid-template-columns: minmax(0, 1fr);
     align-content: center;
     gap: 22px;
@@ -1785,6 +1791,8 @@ pre {
 
   .world-cover {
     order: -1;
+    /* the picture gives way to the words under it */
+    width: min(100%, calc((100svh - clamp(110px, 21svh, 200px) - var(--words)) * 1.775));
     justify-self: center;
     border-width: 5px;
     border-radius: 22px;
@@ -1818,7 +1826,8 @@ pre {
   }
 
   .guests {
-    bottom: 34svh;
+    /* above the words, which take 262px; a short phone has no room for that */
+    bottom: max(34svh, min(5svh + 262px, 40.4svh));
     width: 47vw;
   }
 
@@ -1835,7 +1844,7 @@ pre {
   }
 
   .hero-hook {
-    font-size: 27px;
+    font-size: clamp(22px, 7vw, 27px);
   }
 
   .captions {
@@ -1862,6 +1871,10 @@ pre {
 
   .card .pic {
     height: 190px;
+  }
+
+  .card strong {
+    font-size: min(23px, 6.2vw);
   }
 
   .fan {
@@ -1933,6 +1946,22 @@ pre {
   }
 }
 
+@media (max-height: 700px) and (max-width: 1080px) and (orientation: portrait) {
+  .world-body {
+    --words: 381px;
+  }
+}
+
+@media (max-height: 620px) and (max-width: 1080px) and (orientation: portrait) {
+  .world-body {
+    --words: 300px;
+  }
+
+  .world-text > p {
+    display: none;
+  }
+}
+
 /* a phone on its side: a strip 250 to 430px high, so everything stands side by side; matches isLow() */
 @media (max-height: 500px) and (orientation: landscape) {
   :root {
@@ -1988,11 +2017,11 @@ pre {
   }
 
   .guests-left {
-    left: 0.5vw;
+    left: max(0.5vw, var(--safe));
   }
 
   .guests-right {
-    right: 0.5vw;
+    right: max(0.5vw, var(--safe));
   }
 
   .hero-text {
@@ -2109,7 +2138,7 @@ pre {
   }
 
   /* with the browser's tabs in sight there is no room for it */
-  @container (max-height: 190px) {
+  @container (max-height: 190px) or ((max-height: 215px) and (max-width: 640px)) {
     .world-text > p {
       display: none;
     }
@@ -2160,6 +2189,9 @@ pre {
   }
 
   .turned > * {
+    /* the zoom is divided out, or it would scale the phone's own margins too */
+    --side: calc(var(--safe) / var(--zoom-turned) + 4px);
+    --under: calc(var(--safe-b) / var(--zoom-turned));
     zoom: var(--zoom-turned);
   }
 
@@ -2168,11 +2200,11 @@ pre {
   }
 
   .turned .p-head {
-    padding: 12px 14px 4px;
+    padding: 12px 14px 4px max(14px, var(--side));
   }
 
   .turned .p-ask {
-    padding: 8px 16px;
+    padding: 8px 16px 8px max(16px, var(--side));
     font-size: 22px;
   }
 
@@ -2183,7 +2215,7 @@ pre {
 
   .turned .p-pad {
     gap: 10px;
-    padding: 10px;
+    padding: 10px max(10px, var(--side)) max(10px, var(--under)) 10px;
     border-top: 0;
     border-left: 4px solid var(--rim);
     border-radius: 28px 0 0 28px;
@@ -2205,7 +2237,7 @@ pre {
     display: grid;
     grid-template: auto minmax(0, 1fr) auto / minmax(0, 0.8fr) minmax(0, 1fr);
     gap: 10px;
-    padding: 10px;
+    padding: 10px max(10px, var(--side)) max(10px, var(--under)) 10px;
   }
 
   .turned .p-card {
@@ -2236,7 +2268,7 @@ pre {
   }
 
   .full .verdict:not(:empty) {
-    padding: 14px 16px;
+    padding: 14px 16px max(14px, var(--safe-b)) max(16px, calc(var(--safe) + 6px));
     border-radius: 0 22px 0 0;
   }
 
@@ -2257,21 +2289,28 @@ pre {
   }
 
   .games {
-    padding-block: 28px 20px;
+    padding-block: 16px 20px;
+  }
+
+  .games .lead {
+    max-width: 92ch;
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.35;
   }
 
   .fan {
-    height: 212px;
-    margin-top: 8px;
+    height: 226px;
+    margin-top: 0;
   }
 
   .card {
-    --w: 430px;
+    --w: 540px;
     display: grid;
-    grid-template: auto 1fr auto / 176px minmax(0, 1fr);
+    grid-template: auto 1fr auto / 180px minmax(0, 1fr);
     column-gap: 8px;
     top: 12px;
-    height: 180px;
+    height: 200px;
     padding: 10px;
     border-radius: 22px;
   }
@@ -2290,7 +2329,18 @@ pre {
   .card span {
     margin-top: 6px;
     font-size: 15px;
-    line-height: 1.35;
+    line-height: 1.33;
+  }
+
+  /* over the button there is no room for the list, so it opens in the middle with its links in a row */
+  .platforms {
+    position-area: none;
+    inset: 0;
+    margin: auto;
+  }
+
+  .platforms:popover-open {
+    display: flex;
   }
 
   .round {

@@ -1,7 +1,7 @@
 import { type CSSProperties, useEffect, useRef, useState } from 'react';
 import { mediaUrl, PEOPLE, QUESTIONS, sceneUrl } from '../content';
 import { Picture } from '../lib/Picture';
-import { calm, clamp, isLow, lerp, smooth, useScene } from '../lib/scroll';
+import { calm, clamp, isLow, lerp, measured, smooth, useScene } from '../lib/scroll';
 import { Logo } from './Hero';
 
 /** The see-through screen of hands.webp, in fractions of the picture. */
@@ -10,6 +10,8 @@ const HOLE = { x: 0.3119, y: 0.1402, w: 0.3756, h: 0.6289 };
 const HANDS = 0.87;
 /** Width of the game's screen the sizes in the stylesheet are meant for, px. */
 const DESIGN = 390;
+/** The least height it needs at that width, px. */
+const DESIGN_H = 600;
 /** The least the same screen needs on its side, px. */
 const LOW_DESIGN = { w: 780, h: 340 };
 /** Shares of the scroll: the phone is in the hands by UP, and where the window is small it has filled it by FULL. */
@@ -68,7 +70,7 @@ export function Ask() {
       // laid out at the final size, so the text on it is sharp when it stops
       const natural = (HOLE.w / HOLE.h) * HANDS;
       // sideways the phone keeps its shape and covers the window with room to spare; the game takes only the part in sight
-      const holeH = low ? Math.max(vw, vh / natural) : full ? vh : vh - ABOVE - BELOW;
+      const holeH = low ? Math.max(vw, vh / natural) * 1.02 : full ? vh : vh - ABOVE - BELOW;
       const holeW = low ? holeH * natural : full ? vw : holeH * natural;
       const w = holeW / HOLE.w;
       const h = holeH / HOLE.h;
@@ -78,8 +80,8 @@ export function Ask() {
       style.height = `${h}px`;
       style.transformOrigin = `${mid.x * 100}% ${mid.y * 100}%`;
       const game = screen.current!.style;
-      game.setProperty('--zoom', String(holeW / DESIGN));
-      game.setProperty('--zoom-turned', String(clamp(Math.min(vh / LOW_DESIGN.h, vw / LOW_DESIGN.w), 0.72, 1.2)));
+      game.setProperty('--zoom', String(Math.min(holeW / DESIGN, holeH / DESIGN_H)));
+      game.setProperty('--zoom-turned', String(clamp(Math.min(vh / LOW_DESIGN.h, (vw - 2 * measured('var(--safe)')) / LOW_DESIGN.w), 0.72, 1.2)));
       game.setProperty('--view-w', `${vw}px`);
       game.setProperty('--view-h', `${vh}px`);
       // held in the hands on a phone it is still small enough to see the hands

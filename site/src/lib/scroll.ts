@@ -63,8 +63,8 @@ export interface View {
   most: number;
 }
 
-/** Height of a CSS length in px, for the units scripts cannot read. */
-function measured(length: string): number {
+/** Returns a CSS length in px, for the units scripts cannot read. */
+export function measured(length: string): number {
   const probe = document.createElement('div');
   probe.style.cssText = `position:absolute;visibility:hidden;height:${length}`;
   document.body.append(probe);
