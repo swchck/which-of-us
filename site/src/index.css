@@ -327,7 +327,7 @@ h3 {
 .hero-pin {
   position: sticky;
   top: 0;
-  height: 100svh;
+  height: 100dvh;
   min-height: 560px;
   overflow: clip;
 }
@@ -480,7 +480,8 @@ h3 {
 .pin {
   position: sticky;
   top: 0;
-  height: 100svh;
+  /* dvh, not svh: a phone's browser hides its bars on the way down, and the scene has to grow into the room they leave */
+  height: 100dvh;
   /* not hidden: that still scrolls when focus goes to a box past the edge, and the whole scene slides off */
   overflow: clip;
 }
@@ -637,7 +638,9 @@ h3 {
 
 .world-body {
   position: absolute;
-  inset: 84px var(--edge) calc(clamp(110px, 21svh, 200px) + 44px);
+  inset: 84px var(--edge) auto;
+  /* svh: it stays where it is when a phone's browser hides its bars */
+  height: calc(100svh - clamp(110px, 21svh, 200px) - 128px);
   display: grid;
   grid-template-columns: minmax(0, 1fr) minmax(0, 1.25fr);
   align-items: center;
@@ -702,26 +705,38 @@ h3 {
   }
 }
 
-/* rendered boxes stand on the shelf; the chosen one steps forward */
+/* rendered boxes stand on the shelf, placed by Shelf.tsx; the chosen one steps forward */
 .shelf {
+  --box: clamp(96px, 17svh, 164px);
   position: absolute;
   inset: auto 0 0;
-  display: flex;
-  padding: 26px var(--edge) 12px;
-  overflow-x: auto;
-  scrollbar-width: none;
+  height: calc(var(--box) + 38px);
+  overflow: clip;
+  touch-action: pan-y;
+  cursor: grab;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+}
+
+.shelf:active {
+  cursor: grabbing;
 }
 
 .shelf button {
-  flex: none;
-  width: clamp(96px, 17svh, 164px);
+  position: absolute;
+  left: calc(50% - var(--box) / 2);
+  bottom: 12px;
+  width: var(--box);
   aspect-ratio: 1;
-  margin-right: clamp(4px, 0.6vw, 14px);
+  cursor: inherit;
   transition: transform 0.35s var(--out);
+  will-change: translate;
 }
 
 .shelf .pic {
   width: 100%;
+  pointer-events: none;
 }
 
 .shelf button:hover {
@@ -729,7 +744,8 @@ h3 {
 }
 
 .shelf [aria-pressed='true'] {
-  transform: translateY(-12px) scale(1.14);
+  z-index: 1;
+  transform: translateY(-6px) scale(1.14);
 }
 
 /* a question to answer, on a phone the visitor picks up */
@@ -835,7 +851,18 @@ h3 {
   line-height: 1.2;
 }
 
-.phone-screen > * {
+.p-splash {
+  zoom: var(--zoom, 1);
+}
+
+.p-view {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+}
+
+.p-view > * {
   zoom: var(--zoom, 1);
 }
 
@@ -941,6 +968,7 @@ h3 {
 
 /* 19 seconds of 25 are left */
 .p-ring {
+  flex: none;
   display: grid;
   place-items: center;
   width: 48px;
@@ -1143,6 +1171,20 @@ h3 {
   font-size: 17px;
   font-weight: 700;
   text-align: center;
+}
+
+@keyframes turn {
+  from {
+    opacity: 0.2;
+    transform: translate(-50%, -50%) rotate(0deg) scale(0.6);
+  }
+}
+
+@keyframes turn-back {
+  from {
+    opacity: 0.2;
+    transform: rotate(90deg) scale(0.6);
+  }
 }
 
 /* a small window: the phone's screen becomes the window itself, and the text only greets it */
@@ -1888,6 +1930,432 @@ pre {
   .foot nav {
     grid-template-columns: 1fr 1fr;
     gap: 32px 20px;
+  }
+}
+
+/* a phone on its side: a strip 250 to 430px high, so everything stands side by side; matches isLow() */
+@media (max-height: 500px) and (orientation: landscape) {
+  :root {
+    --gap: 64px;
+  }
+
+  h2 {
+    font-size: clamp(26px, 4vw, 40px);
+  }
+
+  .lead {
+    margin-top: 12px;
+    font-size: 16px;
+  }
+
+  /* it leaves with the first scroll: further down there is no height to spare for it */
+  .bar {
+    position: absolute;
+    padding: 10px var(--pad);
+  }
+
+  .bar-logo {
+    margin-left: 0;
+    padding: 9px 12px 10px;
+    border-radius: 13px;
+    font-size: 16px;
+  }
+
+  .bar-get {
+    padding: 9px 14px 10px;
+    border-radius: 12px;
+    font-size: 13px;
+  }
+
+  .hero {
+    --u: min(0.62vw, 1.62svh);
+    height: 130svh;
+  }
+
+  .hero-pin {
+    min-height: 0;
+  }
+
+  .hero-logo {
+    top: calc(9px + var(--u) * 4);
+  }
+
+  .guests {
+    --guests: min(23vw, 56svh);
+    top: calc(98svh - var(--guests) * 0.76);
+    bottom: auto;
+    width: var(--guests);
+  }
+
+  .guests-left {
+    left: 0.5vw;
+  }
+
+  .guests-right {
+    right: 0.5vw;
+  }
+
+  .hero-text {
+    top: 0;
+    bottom: auto;
+    display: grid;
+    align-content: end;
+    width: 58%;
+    height: 97svh;
+  }
+
+  .hero-hook {
+    margin-bottom: 10px;
+    font-size: clamp(16px, 2.35vw, 23px);
+    white-space: nowrap;
+  }
+
+  .hero-text .btn {
+    padding: 12px 16px;
+    font-size: 15px;
+  }
+
+  .hero-text .other {
+    padding: 10px 12px;
+    font-size: 14px;
+  }
+
+  .hero-text .get {
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .hero-small {
+    margin-top: 6px;
+    font-size: 14px;
+  }
+
+  .btn {
+    --plinth: 5px;
+    padding: 14px 22px;
+    border-radius: 16px;
+    font-size: 17px;
+  }
+
+  .get {
+    gap: 8px 12px;
+  }
+
+  /* in px: in heights of so low a window the whole flight would go by in two swipes */
+  .journey {
+    height: 1750px;
+  }
+
+  .ask {
+    height: 1350px;
+  }
+
+  .captions {
+    inset: 0 auto 0 0;
+    width: 66%;
+    height: auto;
+    background: linear-gradient(90deg, rgb(16 7 32 / 0.84) 50%, rgb(16 7 32 / 0.6) 72%, transparent);
+    text-align: left;
+  }
+
+  .captions > div {
+    inset: 0 auto auto var(--pad);
+    height: 100svh;
+    display: grid;
+    align-content: center;
+    width: 58%;
+  }
+
+  .captions h2 {
+    font-size: clamp(22px, 3.3vw, 32px);
+  }
+
+  .captions h3 {
+    font-size: clamp(22px, 3vw, 30px);
+  }
+
+  .captions p {
+    margin: 10px 0 0;
+    font-size: 16px;
+    line-height: 1.4;
+  }
+
+  .shelf {
+    --box: clamp(76px, 27svh, 112px);
+    height: calc(var(--box) + 24px);
+  }
+
+  .shelf button {
+    bottom: 6px;
+  }
+
+  .world-body {
+    inset: 14px var(--pad) auto;
+    height: calc(100svh - clamp(76px, 27svh, 112px) - 44px);
+    grid-template-columns: minmax(0, 1fr) auto;
+    gap: 24px;
+    container-type: size;
+  }
+
+  .world-text h2 {
+    font-size: 16px;
+    letter-spacing: 0;
+  }
+
+  .world-text > p {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  /* with the browser's tabs in sight there is no room for it */
+  @container (max-height: 190px) {
+    .world-text > p {
+      display: none;
+    }
+  }
+
+  .world-now {
+    margin-top: 10px;
+  }
+
+  .world-now h3 {
+    font-size: clamp(24px, 9svh, 38px);
+  }
+
+  .world-now p {
+    margin-top: 6px;
+    font-size: 16px;
+    line-height: 1.35;
+  }
+
+  .world-cover {
+    /* Safari gives an auto column the full size of the canvases inside, so the width is spelled out */
+    width: calc((100svh - clamp(76px, 27svh, 112px) - 48px) * 1.775);
+    border-width: 4px;
+    border-radius: 18px;
+  }
+
+  /* the phone in the hands turns on its side, and the game on it changes its layout the way a phone does it */
+  .p-splash {
+    transition:
+      opacity 0.2s,
+      visibility 0s 0.2s;
+  }
+
+  .p-splash.over {
+    display: none;
+  }
+
+  .turned {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    display: grid;
+    grid-template: auto minmax(0, 1fr) / minmax(0, 0.7fr) minmax(0, 1fr);
+    width: var(--view-w);
+    height: var(--view-h);
+    transform: translate(-50%, -50%) rotate(90deg);
+    animation: turn 0.4s var(--out);
+  }
+
+  .turned > * {
+    zoom: var(--zoom-turned);
+  }
+
+  .p-view:not(.turned) {
+    animation: turn-back 0.4s var(--out);
+  }
+
+  .turned .p-head {
+    padding: 12px 14px 4px;
+  }
+
+  .turned .p-ask {
+    padding: 8px 16px;
+    font-size: 22px;
+  }
+
+  .turned .p-pad,
+  .turned .p-wait {
+    grid-area: 1 / 2 / 3 / 3;
+  }
+
+  .turned .p-pad {
+    gap: 10px;
+    padding: 10px;
+    border-top: 0;
+    border-left: 4px solid var(--rim);
+    border-radius: 28px 0 0 28px;
+  }
+
+  .turned .p-people {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+
+  .turned .p-people button {
+    font-size: 16px;
+  }
+
+  .turned .p-joker {
+    min-height: 50px;
+  }
+
+  .turned .p-wait {
+    display: grid;
+    grid-template: auto minmax(0, 1fr) auto / minmax(0, 0.8fr) minmax(0, 1fr);
+    gap: 10px;
+    padding: 10px;
+  }
+
+  .turned .p-card {
+    grid-row: 1 / -1;
+  }
+
+  .turned .p-card b {
+    font-size: 25px;
+    text-align: center;
+  }
+
+  .turned .p-crew {
+    align-content: center;
+    text-align: center;
+  }
+
+  .full .ask-text {
+    inset: 0 auto 0 0;
+    display: grid;
+    align-content: center;
+    width: 52%;
+    padding-left: var(--pad);
+  }
+
+  .full .verdict {
+    inset: auto auto 0 0;
+    width: 78%;
+  }
+
+  .full .verdict:not(:empty) {
+    padding: 14px 16px;
+    border-radius: 0 22px 0 0;
+  }
+
+  .full .verdict p {
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .full .verdict .verdict-title {
+    margin-bottom: 6px;
+    font-size: 19px;
+  }
+
+  .full .verdict .other {
+    margin-top: 10px;
+    padding: 12px 6px;
+    font-size: 15px;
+  }
+
+  .games {
+    padding-block: 28px 20px;
+  }
+
+  .fan {
+    height: 212px;
+    margin-top: 8px;
+  }
+
+  .card {
+    --w: 430px;
+    display: grid;
+    grid-template: auto 1fr auto / 176px minmax(0, 1fr);
+    column-gap: 8px;
+    top: 12px;
+    height: 180px;
+    padding: 10px;
+    border-radius: 22px;
+  }
+
+  .card .pic {
+    grid-row: 1 / -1;
+    height: 100%;
+    border-radius: 14px;
+  }
+
+  .card strong {
+    margin-top: 6px;
+    font-size: 19px;
+  }
+
+  .card span {
+    margin-top: 6px;
+    font-size: 15px;
+    line-height: 1.35;
+  }
+
+  .round {
+    width: 46px;
+    height: 46px;
+  }
+
+  .evening-top {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+  }
+
+  .evening h3 {
+    margin-top: 44px;
+  }
+
+  .sets {
+    grid-template-columns: repeat(6, 1fr);
+  }
+
+  .sets span {
+    display: block;
+    font-size: 14px;
+  }
+
+  .host {
+    padding-top: 48px;
+  }
+
+  .host .wrap > .pic {
+    width: min(100%, 150svh);
+    margin: 16px auto 0;
+  }
+
+  .host ul {
+    grid-template-columns: 1fr 1fr;
+    gap: 26px 32px;
+  }
+
+  .shots-row {
+    margin-top: 22px;
+  }
+
+  .shots-row .pic {
+    height: 62svh;
+  }
+
+  dialog img {
+    max-height: 74svh;
+  }
+
+  .finale-view {
+    height: 100lvh;
+    object-position: 50% 80%;
+  }
+
+  .finale-text {
+    top: 26px;
+  }
+
+  .finale h2 {
+    font-size: 36px;
+  }
+
+  .finale .get {
+    margin-top: 16px;
   }
 }
 

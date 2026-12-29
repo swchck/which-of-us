@@ -1,15 +1,16 @@
 import { useRef, useState } from 'react';
 import { mediaUrl, sceneUrl, screenUrl, STEPS } from '../content';
 import { Picture } from '../lib/Picture';
-import { clamp, lerp, smooth, useScene } from '../lib/scroll';
+import { clamp, isLow, lerp, smooth, useScene } from '../lib/scroll';
 import { Places } from './Places';
 
 /** The living room picture, 16:9, and where its see-through TV screen is, in fractions of the picture. */
 const ROOM = 1344 / 756;
 const TV = { x: 0.4996, y: 0.3267, w: 0.3148, h: 0.3135 };
-/** Shares of the scroll: the steps play until ZOOM, the camera is inside the TV by INSIDE. */
-const ZOOM = 0.6;
-const INSIDE = 0.86;
+/** Shares of the scroll: the steps play until ZOOM, the camera is inside the TV by INSIDE. What is left is the
+ * stop at the boxes, about one swipe: a shorter one is over before the curtain falls, a longer one feels stuck. */
+const ZOOM = 0.54;
+const INSIDE = 0.79;
 
 /** What the TV shows at each step; the first one is already on under the title. */
 const SCREENS = ['tv-home', 'tv-lobby', 'tv-question'];
@@ -27,13 +28,16 @@ export function Journey() {
 
   useScene(
     ref,
-    (vw, vh) => {
+    ({ vw, least: vh, most }) => {
       // a tall window would show a sliver of the room, so there the room is wider than the window and hangs from its top
       const tall = vw / vh < 0.9;
-      const w = tall ? vw * 2.5 : Math.max(vw, vh * ROOM);
+      const low = isLow();
+      // on its side a phone has no height for words under the TV: the TV fills the right half and the words go to the left
+      const lowW = Math.max(1.46 * vw, (vh / 2 / TV.y) * ROOM, Math.min(vh * 0.8 * (TV.w / TV.h) * ROOM, vw * 0.5) / TV.w);
+      const w = low ? lowW : tall ? vw * 2.5 : Math.max(vw, vh * ROOM);
       const h = w / ROOM;
-      const from = { x: vw / 2, y: (tall ? 0 : (vh - h) / 2) + TV.y * h };
-      const cover = Math.max(vw / (TV.w * w), vh / (TV.h * h)) * 1.03;
+      const from = low ? { x: vw * 0.72, y: vh / 2 } : { x: vw / 2, y: (tall ? 0 : (vh - h) / 2) + TV.y * h };
+      const cover = Math.max(vw / (TV.w * w), most / (TV.h * h)) * 1.03;
       // the screen is laid out at its final size and scaled down, so it is sharp when it fills the window
       const tw = TV.w * w * cover;
       const th = TV.h * h * cover;
@@ -43,7 +47,7 @@ export function Journey() {
       const camera = (p: number) => {
         const k = smooth(clamp((p - ZOOM) / (INSIDE - ZOOM)));
         // growing by an even factor per step of the scroll reads as an even speed; a linear scale slams in at the end
-        return { s: cover ** k, x: lerp(from.x, vw / 2, k), y: lerp(from.y, vh / 2, k) };
+        return { s: cover ** k, x: lerp(from.x, vw / 2, k), y: lerp(from.y, most / 2, k) };
       };
       return [
         {
@@ -71,7 +75,7 @@ export function Journey() {
   return (
     <section className={`journey ${inside ? 'inside' : ''}`} ref={ref} aria-label="Как играть и где">
       <span id="how" className="mark" style={{ top: '6svh' }} />
-      <span id="places" className="mark" style={{ top: 'calc(100% - 100svh)' }} />
+      <span id="places" className="mark" style={{ top: 'calc((100% - 100svh) * 0.86)' }} />
       <div className="pin">
         <div className="room-tv" ref={tv}>
           {SCREENS.map((name, i) => (

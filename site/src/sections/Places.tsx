@@ -1,7 +1,8 @@
-import { memo, useEffect, useRef, useState } from 'react';
-import { boxUrl, coverUrl, mediaUrl, PLACES_COUNT, THEMES } from '../content';
+import { memo, useState } from 'react';
+import { coverUrl, mediaUrl, PLACES_COUNT, THEMES } from '../content';
 import { plural } from '../lib/format';
 import { Picture } from '../lib/Picture';
+import { Shelf } from './Shelf';
 
 const FIRST_THEME = Math.max(0, THEMES.findIndex((t) => t.id === 'theme.camp'));
 
@@ -12,14 +13,7 @@ interface Props {
 
 export const Places = memo(function Places({ active }: Props) {
   const [at, setAt] = useState(FIRST_THEME);
-  const shelf = useRef<HTMLDivElement>(null);
   const theme = THEMES[at]!;
-
-  useEffect(() => {
-    const row = shelf.current;
-    const box = row?.querySelector<HTMLElement>('[aria-pressed="true"]');
-    if (row && box) row.scrollTo({ left: box.offsetLeft - (row.clientWidth - box.clientWidth) / 2, behavior: active ? 'smooth' : 'instant' });
-  }, [active, at]);
 
   const curtain = { backgroundImage: `url(${mediaUrl('curtain.webp')})` };
   return (
@@ -46,13 +40,7 @@ export const Places = memo(function Places({ active }: Props) {
           ))}
         </div>
       </div>
-      <div className="shelf" ref={shelf} role="group" aria-label="Тематики">
-        {THEMES.map((t, i) => (
-          <button key={t.id} type="button" aria-label={t.title} aria-pressed={i === at} onClick={() => setAt(i)}>
-            <Picture small src={boxUrl(t.id)} width={420} height={420} />
-          </button>
-        ))}
-      </div>
+      <Shelf at={at} onPick={setAt} />
     </div>
   );
 });

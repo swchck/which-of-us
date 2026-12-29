@@ -123,7 +123,7 @@ export function Hero() {
   }, []);
   useScene(
     ref,
-    (vw, vh) => {
+    ({ vw, least: vh }) => {
       const go = calm() ? 0 : 1;
       return [
         { el: back.current!, at: (p) => ({ transform: `scale(${1 + p * 0.16 * go})` }) },

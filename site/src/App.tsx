@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { keepPlace } from './lib/scroll';
 import { Ask } from './sections/Ask';
 import { Faq, Finale, Footer } from './sections/Finale';
 import { Evening, Games } from './sections/Games';
@@ -15,6 +16,7 @@ export function App({ onReady }: { onReady(): void }) {
     told.current = true;
     onReady();
   }, [onReady]);
+  useEffect(keepPlace, []);
   return (
     <>
       <a href="#how" className="skip">
