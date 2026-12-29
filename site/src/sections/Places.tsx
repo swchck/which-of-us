@@ -39,7 +39,12 @@ export const Places = memo(function Places({ active }: Props) {
             <p>{theme.description}</p>
           </div>
         </div>
-        <Picture key={theme.id} className="world-cover" src={coverUrl(theme.cover!)} width={1040} height={586} />
+        {/* all of them from the start: one that came only when chosen left the frame empty while it was on its way */}
+        <div className="world-cover">
+          {THEMES.map((t, i) => (
+            <Picture key={t.id} className={i === at ? 'on' : ''} src={coverUrl(t.cover!)} width={1040} height={586} />
+          ))}
+        </div>
       </div>
       <div className="shelf" ref={shelf} role="group" aria-label="Тематики">
         {THEMES.map((t, i) => (

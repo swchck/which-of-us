@@ -74,7 +74,7 @@ export function Games() {
               style={{ '--i': d, zIndex: 20 - Math.abs(d), opacity: Math.abs(d) === SIDE ? 0 : undefined } as CSSProperties}
               onClick={() => !moved.current && setAt(i)}
             >
-              {g.cover && <Picture small src={coverUrl(g.cover)} later width={900} height={440} />}
+              {g.cover && <Picture small src={coverUrl(g.cover)} width={900} height={440} />}
               <strong>{g.title}</strong>
               <span>{g.pitch}</span>
               {(g.players ?? 0) > 2 && <small>от {g.players} игроков</small>}
