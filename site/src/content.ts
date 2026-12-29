@@ -3,115 +3,126 @@ import generated from './generated.json';
 export const REPO = 'https://github.com/swchck/which-of-us';
 // fixed asset names the release workflow gives the installers, so «latest» always resolves to a file
 const LATEST = `${REPO}/releases/latest/download`;
-export const DOWNLOADS = [
-  { os: 'mac', label: 'Скачать для macOS', href: `${LATEST}/kto-iz-nas-macos-arm64.dmg` },
-  { os: 'win', label: 'Скачать для Windows', href: `${LATEST}/kto-iz-nas-windows-x64-setup.exe` },
+export const MAC_URL = `${LATEST}/kto-iz-nas-macos-arm64.dmg`;
+export const WIN_URL = `${LATEST}/kto-iz-nas-windows-x64-setup.exe`;
+export const LICENSES_URL = `${REPO}/tree/master/client/public/licenses`;
+
+export interface Game {
+  id: string;
+  title: string;
+  pitch: string;
+  players?: number;
+  cover?: string;
+}
+
+interface Pack {
+  id: string;
+  title: string;
+  description: string;
+  cover?: string;
+}
+
+export const THEMES = generated.themes as Pack[];
+const gamePacks = generated.gamePacks as (Pack & { games: Game[] })[];
+/** Every mini-game, one from each pack in turn, so that neighbours in the deck differ. */
+export const GAMES: Game[] = Array.from({ length: Math.max(...gamePacks.map((p) => p.games.length)) }, (_, i) =>
+  gamePacks.flatMap((p) => p.games[i] ?? []),
+).flat();
+export const QUESTION_PACKS = generated.questionPacks as (Pack & { count: number })[];
+export const GAMES_COUNT = generated.games;
+export const PLACES_COUNT = generated.places;
+/** Rounded down to a hundred, for «больше N». */
+export const QUESTIONS_COUNT = Math.floor(generated.questions / 100) * 100;
+
+const base = import.meta.env.BASE_URL;
+/** Whether the window is a phone's; matches the 700px in index.css. */
+export const NARROW = matchMedia('(max-width: 700px)').matches;
+export const mediaUrl = (file: string) => `${base}media/${file}`;
+export const coverUrl = (name: string) => `${base}covers/${name}.webp`;
+export const sceneUrl = (name: string) => `${base}scenes/${name}.webp`;
+/** The rendered game box of a pack, by the pack's id. */
+export const boxUrl = (pack: string) => `${base}boxes/${pack}.webp`;
+export const screenUrl = (name: string) => `${base}screens/${name}.webp`;
+
+/** The company on the promo phone, in the colours and with the animals the game deals out; the first one holds it. */
+export const PEOPLE = [
+  { name: 'Аня', face: '1f98a.webp', color: '#ff4f8b' },
+  { name: 'Миша', face: '1f43c.webp', color: '#ffb81f' },
+  { name: 'Катя', face: '1f989.webp', color: '#2ed47a' },
+  { name: 'Дима', face: '1f43b.webp', color: '#22b8ff' },
+  { name: 'Робот Вася', face: '1f430.webp', color: '#a66bff', bot: true },
+  { name: 'Кибер-Маша', face: '1f994.webp', color: '#ff7a2f', bot: true },
 ] as const;
 
-export const gameById = new Map(generated.games.map((g) => [g.id, g]));
-
-/** Game ids per tab; an id the catalog no longer has is skipped, so a rename cannot break the page. */
-export const GAME_TABS = [
-  {
-    id: 'know',
-    label: 'Узнаём друг друга',
-    lead: 'Кто что выберет, кто как ответит и кто сколько насчитает. Здесь выигрывает тот, кто лучше знает друзей.',
-    games: ['predict', 'scale', 'wave', 'order', 'percent', 'closest', 'herd', 'never', 'years', 'even', 'odd', 'emoji'],
-  },
-  {
-    id: 'draw',
-    label: 'Рисуем',
-    lead: 'Рисуют пальцем на телефонах, а общая картина собирается на экране ТВ.',
-    games: ['guess', 'selfie', 'describe', 'monster', 'shared', 'copy', 'photo', 'mime'],
-  },
-  {
-    id: 'write',
-    label: 'Пишем и врём',
-    lead: 'Выдумывают, дописывают, ловят на лжи. Имена открываются только в конце.',
-    games: ['quote', 'lie', 'story', 'quip', 'blank', 'fib', 'rhyme', 'rush', 'tale', 'radio', 'plot', 'date'],
-  },
-  {
-    id: 'move',
-    label: 'Двигаемся',
-    lead: 'Телефон работает как джойстик или датчик. Если включить HTTPS, «Звездопад» и другие игры слушаются наклона.',
-    games: ['tilt', 'sumo', 'tag', 'tug', 'paint', 'ninja', 'shaker', 'freeze', 'simon', 'band', 'tap', 'reflex'],
-  },
-  {
-    id: 'team',
-    label: 'Все вместе',
-    lead: 'Игры на слова, команды и подозрения: тут главное говорить и спорить.',
-    games: ['mafia', 'hat', 'contact', 'clue', 'just', 'spy', 'truth', 'forehead', 'case', 'quiz', 'market', 'junk'],
-  },
+/** Real questions of the dinosaur park, with the titles they give and what Бублик says after them. */
+export const QUESTIONS = [
+  { q: 'Кто проспит побег динозавра из вольера?', title: 'Соня мезозоя', after: 'Утром всё уже кончилось, динозавра вернули. Самый спокойный турист парка ничего не заметил.' },
+  { q: 'Кто заведёт маленького динозавра вместо собаки?', title: 'Дрессировщик ящеров', after: 'Гулять с ним придётся три раза в день, а тапки он сгрызёт вместе с прихожей.' },
+  { q: 'Кто спрячется от динозавра за самым тонким деревом?', title: 'Мастер маскировки', after: 'Маскировка идеальная, если смотреть очень издалека и с закрытыми глазами.' },
+  { q: 'Кто купит в сувенирной лавке огромного плюшевого динозавра?', title: 'Коллекционер плюша', after: 'Теперь он поедет домой на соседнем сиденье. Билет ему, кстати, тоже нужен.' },
+  { q: 'Кто приедет в парк в костюме динозавра?', title: 'Ряженый ящер', after: 'Охрана едва не загнала гостя в вольер. Хорошо, что вовремя показали билет.' },
+  { q: 'Кто тайком назовёт динозавра в честь своего кота?', title: 'Крёстный ящера', after: 'Теперь в парке живёт трёхтонный Барсик. Кот дома ещё не знает, какая у него слава.' },
 ] as const;
 
 export const STEPS = [
-  {
-    title: 'Откройте игру на ТВ',
-    text: 'Запустите приложение на компьютере и выведите окно на телевизор. Или откройте адрес из лобби в браузере смарт-ТВ.',
-    shot: ['tv-home', 'tv-lobby'],
-    alt: 'Главный экран игры на ТВ',
-  },
-  {
-    title: 'Отсканируйте QR-код',
-    text: 'На экране появится код комнаты и QR. Гости наводят камеру телефона, вводят имя и фотографируют селфи. Приложения не нужны.',
-    shot: ['phone-join', 'tv-lobby'],
-    alt: 'Вход в игру с телефона',
-  },
-  {
-    title: 'Играйте',
-    text: 'Вопросы, рисование, погони и голосования идут на ТВ и телефонах одновременно. Ведущий Бублик озвучивает всё вслух.',
-    shot: ['phone-vote', 'tv-question'],
-    alt: 'Голосование на телефоне',
-  },
+  { title: 'Включите игру на телевизоре', text: 'Приложение стоит на компьютере, картинка идёт на большой экран по HDMI, AirPlay или Chromecast.' },
+  { title: 'Наведите камеру на QR-код', text: 'Игра откроется в браузере телефона. Имя, цвет, селфи по желанию, и вы в комнате.' },
+  { title: 'Нажмите «Поехали!»', text: 'Дальше ведёт Бублик: читает вопросы, объясняет правила и считает очки.' },
 ] as const;
 
-export const GALLERY = [
-  { name: 'tv-home', kind: 'tv', caption: 'Главный экран' },
-  { name: 'tv-lobby', kind: 'tv', caption: 'Лобби: код комнаты и игроки' },
-  { name: 'tv-question', kind: 'tv', caption: 'Вопрос «Кто из нас?»' },
-  { name: 'tv-reveal', kind: 'tv', caption: 'Итоги голосования' },
-  { name: 'tv-draw', kind: 'tv', caption: 'Рисуем на телефонах' },
-  { name: 'tv-active', kind: 'tv', caption: 'Активная игра на арене' },
-  { name: 'tv-final', kind: 'tv', caption: 'Финал и награды' },
-  { name: 'phone-join', kind: 'phone', caption: 'Вход по QR-коду' },
-  { name: 'phone-lobby', kind: 'phone', caption: 'Лобби на телефоне' },
-  { name: 'phone-vote', kind: 'phone', caption: 'Голосование' },
-  { name: 'phone-draw', kind: 'phone', caption: 'Рисование' },
+/** The words between asterisks stand out. */
+export const FEATURES = [
+  { icon: '1f451', title: 'Раунд про одного', text: 'Бублик выбирает героя, и *весь раунд посвящён ему*. Он отвечает, остальные угадывают.' },
+  { icon: '1f0cf', title: 'Джокер', text: 'Уверены, что большинство ответит как вы? *Очки удвоятся*. Ошиблись, и джокер сгорит.' },
+  { icon: '1f48c', title: 'Тайные миссии', text: 'У каждого своя секретная цель на всю игру. Справились: *плюс 300 очков*.' },
+  { icon: '1f91d', title: 'Две команды', text: '*От четырёх игроков* можно разделиться пополам и складывать очки.' },
+  { icon: '270d', title: 'Свои вопросы', text: 'Впишите то, что поймёт *только ваша компания*. Прозвучат они первыми.' },
+  { icon: '1f37f', title: 'Зрители', text: 'Опоздавшие *голосуют без очков*, а в следующей игре садятся за стол.' },
+  { icon: '1f30d', title: 'Друзья в другом городе', text: 'Включите игру через интернет, и телефоны зайдут *из любой сети*.' },
+  { icon: '1f4f8', title: 'Альбом на память', text: 'Лучшие рисунки и фото остаются на телефонах. Сохранить можно *одной кнопкой*.' },
+] as const;
+
+export const SHOTS = [
+  { name: 'tv-reveal', caption: 'Комната решила: океан, вопрос про карту сокровищ' },
+  { name: 'phone-vote', caption: 'Голосование' },
+  { name: 'tv-quiz', caption: 'Викторина на выбывание' },
+  { name: 'phone-quiz', caption: 'Та же викторина в руке' },
+  { name: 'tv-draw', caption: 'Монстр по частям: рисунки видны сразу' },
+  { name: 'phone-draw', caption: 'Рисуем пальцем' },
+  { name: 'tv-active', caption: 'Сумо: льдина тает, двое ещё держатся' },
+  { name: 'phone-joystick', caption: 'Телефон стал джойстиком' },
+  { name: 'tv-years', caption: 'В каком году?' },
+  { name: 'phone-mafia', caption: 'Ночь в «Мафии-ТВ»' },
+  { name: 'tv-mafia', caption: 'Утром недосчитались робота Васи' },
+  { name: 'tv-shaker', caption: 'Шейкер: чей шарик больше' },
+  { name: 'tv-bomb', caption: 'Горячая картошка' },
+  { name: 'tv-packs', caption: 'Темы и мини-игры на вечер' },
+  { name: 'tv-final', caption: 'Итоги и награды' },
 ] as const;
 
 export const FAQ = [
   {
     q: 'Гостям нужно ставить приложение?',
-    a: 'Нет. Телефон открывает игру в обычном браузере по QR-коду. Установка нужна только на компьютере, который показывает игру на ТВ.',
-  },
-  {
-    q: 'Нужен один Wi-Fi или интернет?',
-    a: 'По умолчанию все сидят в одной сети Wi-Fi с компьютером. Если гости в разных местах, включите в настройках на ТВ переключатель «Через интернет»: телефоны зайдут по постоянному HTTPS-адресу из любой сети. После перезапуска приложения игра возвращается в режим Wi-Fi.',
+    a: 'Нет. Телефон открывает игру в обычном браузере по QR-коду. Приложение ставят только на компьютер, который показывает игру на телевизоре.',
   },
   {
     q: 'Сколько человек может играть?',
-    a: 'От 2 до 8. Вдвоём можно играть с ботами: их добавляют кнопкой в лобби. Кто пришёл, когда партия уже идёт, становится зрителем: он голосует в вопросах без очков, а в следующей партии садится за стол.',
+    a: 'От 2 до 8. Если вас мало, позовите ботов кнопкой в лобби. Кто пришёл посреди игры, становится зрителем, а в следующей партии садится за стол.',
+  },
+  {
+    q: 'Можно играть с детьми?',
+    a: 'Да. Выберите в лобби «Семья с детьми», и острых вопросов не будет. Набор «Острое 18+» предназначен для взрослой компании и лежит отдельно.',
   },
   {
     q: 'Работает ли без интернета?',
-    a: 'Да. Игре нужна только общая локальная сеть. Голос ведущего Артёма синтезируется на компьютере и тоже не ходит в интернет. Выход в сеть нужен лишь для режима «Через интернет».',
+    a: 'Да, хватит общей сети Wi-Fi. Голос ведущего тоже звучит без интернета. Выход в сеть нужен, только если гости играют из разных мест.',
   },
   {
     q: 'Как вывести игру на телевизор?',
-    a: 'Самый надёжный способ — HDMI-кабель. Подойдут также AirPlay, трансляция вкладки Chrome через Chromecast и браузер смарт-ТВ: на нём открывают адрес из лобби и нажимают «Создать игру».',
+    a: 'Надёжнее всего кабелем HDMI. Подойдут также AirPlay, трансляция вкладки через Chromecast и браузер смарт-ТВ: откройте в нём адрес из лобби.',
   },
   {
-    q: 'Это бесплатно?',
-    a: 'Да. Игра с открытым кодом под лицензией GPL-3.0, без рекламы и подписок. Исходники лежат на GitHub.',
+    q: 'Это правда бесплатно?',
+    a: 'Да, без рекламы, подписок и покупок. Исходный код открыт под лицензией GPL-3.0.',
   },
 ] as const;
-
-export const CREDITS = [
-  { name: 'Dela Gothic One, Rubik, Shantell Sans', what: 'шрифты', license: 'SIL OFL 1.1' },
-  { name: 'Fluent Emoji (Microsoft)', what: 'эмодзи', license: 'MIT' },
-  { name: 'Noto Emoji Animation (Google)', what: 'анимированные эмодзи', license: 'CC BY 4.0' },
-  { name: 'Interface Sounds (Kenney)', what: 'звуки интерфейса', license: 'CC0' },
-  { name: 'Vosk TTS', what: 'голос Артёма', license: 'Apache 2.0' },
-] as const;
-
-export const LICENSES_URL = `${REPO}/tree/master/client/public/licenses`;

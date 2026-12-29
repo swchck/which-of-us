@@ -1,49 +1,68 @@
-// Computes the numbers shown on the page from the game's own sources and copies the promo screenshots.
-import { cpSync, existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
+// Reads the content packs for the numbers, games and places on the page, and copies their pictures and the screenshots.
+import { cpSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { build } from 'esbuild';
 
-const root = resolve(dirname(fileURLToPath(import.meta.url)), '../..');
-const site = resolve(root, 'site');
+const site = resolve(dirname(fileURLToPath(import.meta.url)), '..');
+const root = resolve(site, '..');
+const packsDir = resolve(root, 'packs');
+const covers = resolve(site, 'public/covers');
 
-const entry = `
-import { GAME_INFO, LOCATION_INFO } from './shared/catalog.ts';
-import { placeContent, questionPacks } from './server/content/index.ts';
-export const data = { GAME_INFO, LOCATION_INFO, placeContent, questionPacks };
-`;
-
-const bundled = await build({
-  stdin: { contents: entry, resolveDir: root, loader: 'ts' },
-  bundle: true,
-  write: false,
-  format: 'esm',
-  platform: 'node',
-  logLevel: 'error',
-});
-const code = bundled.outputFiles[0].text;
-const { data } = await import(`data:text/javascript;base64,${Buffer.from(code).toString('base64')}`);
-
-const count = (list) => list.length;
-let questions = 0;
-for (const pack of Object.values(data.questionPacks)) questions += count(pack.vote) + count(pack.predict);
-for (const place of Object.values(data.placeContent)) questions += count(place.vote) + count(place.predict);
-
-const games = Object.entries(data.GAME_INFO).map(([id, g]) => ({ id, icon: g.icon, title: g.title, pitch: g.pitch }));
-const places = Object.entries(data.LOCATION_INFO).map(([id, p]) => ({ id, icon: p.icon, title: p.title, theme: p.theme }));
-
-const shotsSrc = resolve(root, 'docs/screenshots');
-const shotsDst = resolve(site, 'public/screens');
-rmSync(shotsDst, { recursive: true, force: true });
-const screens = [];
-if (existsSync(shotsSrc)) {
-  mkdirSync(shotsDst, { recursive: true });
-  cpSync(shotsSrc, shotsDst, { recursive: true });
-  for (const f of readdirSync(shotsDst)) if (f.endsWith('.webp')) screens.push(f.slice(0, -5));
+// a checkout may carry the site without the game's packs, with this script's last output beside it
+if (!existsSync(packsDir) && existsSync(resolve(site, 'src/generated.json'))) {
+  console.log('site data: no packs here, the ready set stays');
+  process.exit(0);
 }
 
-writeFileSync(
-  resolve(site, 'src/generated.json'),
-  JSON.stringify({ questions, packs: Object.keys(data.questionPacks).length, games, places, screens: screens.sort() }, null, 2),
-);
-console.log(`site data: ${games.length} games, ${places.length} places, ${questions} questions, ${screens.length} screenshots`);
+const json = (...path) => JSON.parse(readFileSync(resolve(...path), 'utf8'));
+
+rmSync(covers, { recursive: true, force: true });
+mkdirSync(covers, { recursive: true });
+/** Copies a pack's picture under a flat name; the page draws a plain card where a pack has none. */
+function cover(from, name) {
+  if (!existsSync(from)) return undefined;
+  cpSync(from, resolve(covers, `${name}.webp`));
+  return name;
+}
+
+let questions = 0;
+let places = 0;
+const themes = [];
+const gamePacks = [];
+const questionPacks = [];
+
+for (const id of readdirSync(packsDir).sort()) {
+  const dir = resolve(packsDir, id);
+  if (!existsSync(resolve(dir, 'pack.json'))) continue;
+  const pack = json(dir, 'pack.json');
+  const base = { id, title: pack.title, description: pack.description, cover: cover(resolve(dir, 'cover.webp'), id) };
+  if (pack.kind === 'theme') {
+    for (const placeId of pack.places) {
+      const { content } = json(dir, 'places', `${placeId}.json`);
+      questions += content.vote.length + content.predict.length;
+    }
+    places += pack.places.length;
+    themes.push(base);
+  } else if (pack.kind === 'games') {
+    const games = pack.games.map((gameId) => {
+      const { title, pitch, players } = json(dir, 'games', `${gameId}.json`);
+      return { id: gameId, title, pitch, players, cover: cover(resolve(dir, 'art/games', `${gameId}.webp`), `game.${gameId}`) };
+    });
+    gamePacks.push({ ...base, games });
+  } else {
+    const set = json(dir, 'questions.json');
+    const count = set.vote.length + set.predict.length;
+    questions += count;
+    questionPacks.push({ ...base, count });
+  }
+}
+// the starter packs lead, the rest keep the order of their ids
+gamePacks.sort((a, b) => Number(b.id === 'games.base') - Number(a.id === 'games.base'));
+
+const shots = resolve(site, 'public/screens');
+rmSync(shots, { recursive: true, force: true });
+cpSync(resolve(root, 'docs/screenshots'), shots, { recursive: true });
+
+const games = gamePacks.reduce((n, p) => n + p.games.length, 0);
+writeFileSync(resolve(site, 'src/generated.json'), JSON.stringify({ questions, games, places, themes, gamePacks, questionPacks }, null, 2));
+console.log(`site data: ${games} games, ${places} places, ${questions} questions, ${readdirSync(shots).length} screenshots`);

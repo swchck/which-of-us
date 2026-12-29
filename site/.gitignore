@@ -1,4 +1,5 @@
 node_modules/
 dist/
 public/screens/
+public/covers/
 src/generated.json
